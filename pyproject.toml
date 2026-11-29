@@ -14,7 +14,7 @@ requires-python = ">=3.11"
 dependencies = []
 
 [project.optional-dependencies]
-html = ["markdown-it-py>=3,<5"]
+html = ["markdown-it-py>=3,<5", "playwright>=1.49,<2"]
 datavzrd = ["markdown-it-py>=3,<5", "PyYAML>=6,<7"]
 vegalite = [
     "altair>=5,<7",

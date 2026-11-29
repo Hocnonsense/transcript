@@ -37,8 +37,8 @@ _BROWSER_RENDERERS = {
             "type": "style",
             "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/styles/default.min.css",
             "integrity": (
-                "sha384-4Y0nObtF3CbKnh+lpzmAVdAMtQXl+ganWiiv73RcGVdRdfVIya8Cao1"
-                "C8ZsVRRDz"
+                "sha384-4Y0nObtF3CbKnh+lpzmAVdAMtQXl+ganWiiv73RcGVdRdfVIya8Cao1C"
+                "8ZsVRRDz"
             ),
         },
         {
@@ -47,7 +47,19 @@ _BROWSER_RENDERERS = {
             "global": "Diff",
             "url": "https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js",
             "integrity": (
-                "sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1"
+                "sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw"
+                "+JQoyRD1"
+            ),
+        },
+        {
+            "name": "mermaid",
+            "type": "script",
+            "global": "mermaid",
+            "optional": True,
+            "url": "https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js",
+            "integrity": (
+                "sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4Bwcj"
+                "KXl0iVAJ"
             ),
         },
     ],

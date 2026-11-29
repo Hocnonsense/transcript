@@ -4,6 +4,10 @@ import type { Changes } from './review/text/diff';
 
 declare global {
   interface Window {
+    mermaid: {
+      initialize(options: { startOnLoad: boolean }): void;
+      render(id: string, code: string, host: HTMLElement): Promise<{ svg: string }>;
+    };
     hljs: {
       highlight(code: string, options: { language: string }): { value: string };
     };
