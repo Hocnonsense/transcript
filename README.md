@@ -307,7 +307,7 @@ if "transcript.md":
 ```
 
 HTML export inlines a static SVG preview, so the report stays a single offline file.
-Online, the preview is upgraded to an interactive chart by default; pass `offline=True` to keep a pure static SVG.
+Pass `offline=False` to skip SVG generation and draw the chart entirely in the browser. For a static figure, use `vegalite(chart).dump()`.
 
 Alternatively, `vegalite(config, data=None)` accepts a custom Vega-Lite configuration and optional pandas or polars data. See the [custom configuration and data example](https://github.com/Hocnonsense/transcript/blob/main/examples/vegalite_demo.py).
 

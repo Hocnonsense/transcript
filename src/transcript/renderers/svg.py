@@ -13,7 +13,11 @@ class svg(Renderer):
 
     name = "svg"
     version = (1,)
-    STYLE = ".transcript-svg { display: block; max-width: 100%; height: auto; margin: auto; }"
+    STYLE = (
+        ".transcript-svg {"
+        "  display: block; max-width: 100%; height: auto; margin: auto;"
+        "}"
+    )
 
     def __init__(self, source: str):
         if ElementTree.fromstring(source).tag != "{http://www.w3.org/2000/svg}svg":
