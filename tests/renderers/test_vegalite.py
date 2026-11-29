@@ -4,6 +4,7 @@ import datetime
 import importlib.util
 import json
 import shutil
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import pytest
@@ -39,6 +40,18 @@ def archive_body(output):
 
 def body(output) -> dict:
     return json.loads(archive_body(output))
+
+
+@pytest.mark.slow
+@requires_vegalite
+@pytest.mark.parametrize("offline", [False, True])
+def test_dump_writes_standalone_svg(tmp_path, offline):
+    chart = vegalite(SPEC, [{"sample": "Sample A", "score": 7}], offline=offline)
+    path = tmp_path / "chart"
+    chart.dump(path)
+    root = ET.parse(path).getroot()
+    assert root.tag == "{http://www.w3.org/2000/svg}svg"
+    assert "Sample A" in "".join(root.itertext())
 
 
 @pytest.mark.parametrize("backend", ["pandas", "polars"])

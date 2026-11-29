@@ -297,7 +297,8 @@ chart = (
         tooltip=["sample:N", "score:Q"],
     )
 )
-
+# use .dump() to write to a file and preview it
+# vegalite(chart).dump("scores.svg")
 if "transcript.md":
     """
     ## Altair chart

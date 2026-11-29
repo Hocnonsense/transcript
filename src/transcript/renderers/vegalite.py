@@ -4,9 +4,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING, TypeIs
 
 from ..output import Renderer
+from ..tmd import write
 from . import ConfigType, jsonify, load_spec, register
 
 if TYPE_CHECKING:
@@ -187,6 +189,16 @@ class _VegaliteBase(Renderer):
         """Return the spec and data records serialized as JSON."""
         return json.dumps(self.spec, sort_keys=True, indent=2, allow_nan=False)
 
+    def dump(self, path: str | Path, format: str | None = None):
+        """Render the snapshot to a standalone SVG at the given path."""
+        if format is None:
+            format = Path(path).suffix
+        format = format.lstrip(".").lower()
+        if format == "svg":
+            write(Path(path), self._svg(self.spec))
+        else:
+            raise ValueError(f"Unsupported Vega-Lite export format: {format!r}")
+
     @classmethod
     def _validate(cls, data):
         if not isinstance(data, dict):
@@ -198,7 +210,7 @@ class _VegaliteBase(Renderer):
             import vl_convert
         except ImportError as error:
             raise RuntimeError(
-                'Vega-Lite HTML export requires: pip install "transcript[vegalite]"'
+                'Vega-Lite SVG export requires: pip install "transcript.md[vegalite]"'
             ) from error
         # Keep Vega-Lite's default white background: a transparent preview
         # would render dark text invisible on the report's dark color scheme.
