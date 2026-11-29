@@ -277,6 +277,12 @@ if "transcript.md":
 The [pandas and polars example](https://github.com/Hocnonsense/transcript/blob/main/examples/table_demo.py) uses a shared [YAML configuration](https://github.com/Hocnonsense/transcript/blob/main/examples/datavzrd.yaml) with column bars, a heatmap, and two views of the same dataset.
 HTML export runs the `datavzrd` embeds the generated report into the single HTML file offline.
 
+### Mermaid diagrams
+
+Use a `mermaid` Markdown fence or wrap diagram source with `transcript.mermaid(code)`.
+The exported page loads `Mermaid.js` when it finds its first diagram.
+Install `transcript.md[html]` to use `mermaid(code).dump("diagram.svg")`, it will also cache `Mermaid.js`.
+
 ### Vega-Lite charts
 
 Wrap a [Vega-Lite](https://vega.github.io/vega-lite/) chart from [Altair](https://altair-viz.github.io/) with `vegalite()` to record its specification and data:

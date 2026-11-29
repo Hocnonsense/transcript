@@ -7,6 +7,7 @@ from pathlib import Path
 from urllib.parse import urlsplit
 from urllib.request import urlopen
 
+from ..html.browser import chromium
 from ..tmd import write
 from .markdown import markdown
 
@@ -35,9 +36,8 @@ def _javascript():
 class mermaid(markdown):
     """Wrap Mermaid source in a Markdown fence for the reader's previewer.
 
-    dump() renders locally with Playwright. Install playwright and run
-    playwright install chromium for SVG export. The first export caches
-    Mermaid.js under the user's cache directory.
+    dump() uses the html extra to render locally.
+    It caches Mermaid.js on first use.
     """
 
     def __init__(self, code: str):
@@ -57,15 +57,8 @@ class mermaid(markdown):
             format = path.suffix
         if format.lstrip(".").lower() != "svg":
             raise ValueError(f"Unsupported Mermaid export format: {format!r}")
-        try:
-            from playwright.sync_api import sync_playwright
-        except ModuleNotFoundError as error:
-            raise RuntimeError(
-                "Mermaid SVG export requires playwright and playwright install chromium"
-            ) from error
         library = _javascript()
-        with sync_playwright() as playwright:
-            browser = playwright.chromium.launch()
+        with chromium() as browser:
             page = browser.new_page(offline=True)
             page.add_script_tag(path=library)
             svg = page.evaluate(

@@ -6,7 +6,7 @@ Jump to the [measurements](#sample-a) or the
 
 from pathlib import Path
 
-from transcript import label, md
+from transcript import label, md, mermaid
 
 measurements = {"sample": "A", "score": 0.8, "passed": True}
 
@@ -19,6 +19,11 @@ with md:
     [quality decision](#sample-a-decision).
     """
     label(measurements, "sample-a", "Sample A measurements")
+
+
+dag = mermaid("flowchart LR\n    Reads --> Assembly")
+if "transcript.md":
+    dag
 
 
 readme = Path(__file__).parent.parent / "README.md"
