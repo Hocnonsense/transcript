@@ -48,7 +48,8 @@ def body(output) -> dict:
 def test_dump_writes_standalone_svg(tmp_path, offline):
     chart = vegalite(SPEC, [{"sample": "Sample A", "score": 7}], offline=offline)
     path = tmp_path / "chart"
-    chart.dump(path)
+    assert chart.dump(path, format="svg") is None
+    assert "Sample A" in chart.dump().serialize()
     root = ET.parse(path).getroot()
     assert root.tag == "{http://www.w3.org/2000/svg}svg"
     assert "Sample A" in "".join(root.itertext())

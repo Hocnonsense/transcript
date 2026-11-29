@@ -9,6 +9,7 @@ from urllib.request import urlopen
 
 from ..html.browser import chromium
 from ..tmd import write
+from ._image_dump import ImageDumpMixin
 from .markdown import markdown
 
 
@@ -33,7 +34,7 @@ def _javascript():
     return path
 
 
-class mermaid(markdown):
+class mermaid(ImageDumpMixin, markdown):
     """Wrap Mermaid source in a Markdown fence for the reader's previewer.
 
     dump() uses the html extra to render locally.
@@ -50,22 +51,17 @@ class mermaid(markdown):
         newline = "" if code.endswith("\n") else "\n"
         super().__init__(f"{fence}mermaid\n{code}{newline}{fence}")
 
-    def dump(self, path: str | Path, format: str | None = None):
-        """Write the diagram as SVG, inferring the format from the suffix."""
-        path = Path(path)
-        if format is None:
-            format = path.suffix
-        if format.lstrip(".").lower() != "svg":
-            raise ValueError(f"Unsupported Mermaid export format: {format!r}")
+    def _dump(self, format: str | None = None):
+        if format and format != "svg":
+            raise NotImplemented(f"Unsupported export format: {format!r}")
         library = _javascript()
         with chromium() as browser:
             page = browser.new_page(offline=True)
             page.add_script_tag(path=library)
-            svg = page.evaluate(
+            return page.evaluate(
                 """async code => {
                     mermaid.initialize({startOnLoad: false});
                     return (await mermaid.render('diagram', code)).svg;
                 }""",
                 self.code,
             )
-        write(path, svg)

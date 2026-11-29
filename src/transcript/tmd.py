@@ -138,14 +138,14 @@ def render(
     return result
 
 
-def write(path: Path, source: str):
+def write(path: Path, source: str | bytes):
     """Write *source* to *path* via a temporary file and atomic replace."""
     temporary = None
+    if isinstance(source, str):
+        source = source.encode("utf-8")
     try:
         with tempfile.NamedTemporaryFile(
-            mode="w",
-            encoding="utf-8",
-            newline="\n",
+            mode="wb",
             dir=path.parent,
             prefix=f".{path.name}.",
             suffix=".tmp",

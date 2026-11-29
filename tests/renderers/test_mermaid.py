@@ -18,7 +18,9 @@ def test_mermaid_is_a_markdown_fence():
 @pytest.mark.skipif(importlib.util.find_spec("playwright") is None, reason="Playwright")
 def test_mermaid_dump(tmp_path):
     path = tmp_path / "chart.svg"
-    mermaid(CODE).dump(path)
+    chart = mermaid(CODE)
+    assert chart.dump(path) is None
     root = ElementTree.parse(path).getroot()
     assert root.tag == "{http://www.w3.org/2000/svg}svg"
     assert "Assembly" in "".join(root.itertext())
+    assert "Assembly" in chart.dump().serialize()

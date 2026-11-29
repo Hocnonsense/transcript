@@ -7,6 +7,7 @@ from .renderers.datavzrd import datavzrd
 from .renderers.label import code, label
 from .renderers.markdown import markdown
 from .renderers.mermaid import mermaid
+from .renderers.svg import svg as svg
 from .renderers.table import table
 from .renderers.vegalite import vegalite
 
@@ -21,6 +22,7 @@ __all__ = [
     "md",
     "mermaid",
     "rule",
+    "svg",
     "table",
     "vegalite",
 ]

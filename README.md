@@ -277,12 +277,6 @@ if "transcript.md":
 The [pandas and polars example](https://github.com/Hocnonsense/transcript/blob/main/examples/table_demo.py) uses a shared [YAML configuration](https://github.com/Hocnonsense/transcript/blob/main/examples/datavzrd.yaml) with column bars, a heatmap, and two views of the same dataset.
 HTML export runs the `datavzrd` embeds the generated report into the single HTML file offline.
 
-### Mermaid diagrams
-
-Use a `mermaid` Markdown fence or wrap diagram source with `transcript.mermaid(code)`.
-The exported page loads `Mermaid.js` when it finds its first diagram.
-Install `transcript.md[html]` to use `mermaid(code).dump("diagram.svg")`, it will also cache `Mermaid.js`.
-
 ### Vega-Lite charts
 
 Wrap a [Vega-Lite](https://vega.github.io/vega-lite/) chart from [Altair](https://altair-viz.github.io/) with `vegalite()` to record its specification and data:
@@ -303,7 +297,7 @@ chart = (
         tooltip=["sample:N", "score:Q"],
     )
 )
-# use .dump() to write to a file and preview it
+# Write a separate SVG file to previe
 # vegalite(chart).dump("scores.svg")
 if "transcript.md":
     """
@@ -316,6 +310,18 @@ HTML export inlines a static SVG preview, so the report stays a single offline f
 Online, the preview is upgraded to an interactive chart by default; pass `offline=True` to keep a pure static SVG.
 
 Alternatively, `vegalite(config, data=None)` accepts a custom Vega-Lite configuration and optional pandas or polars data. See the [custom configuration and data example](https://github.com/Hocnonsense/transcript/blob/main/examples/vegalite_demo.py).
+
+### Mermaid diagrams
+
+Use a `mermaid` Markdown fence or wrap diagram source with `transcript.mermaid(code)`.
+The exported page loads `Mermaid.js` when it finds its first diagram.
+Install `transcript.md[html]` to use `mermaid(code).dump("diagram.svg")`, it will also cache `Mermaid.js`.
+
+### Static SVG snapshots
+
+For Mermaid and Vega-Lite, `chart.dump()` renders once and returns a static SVG that can appear directly in a report.
+`chart.dump("figure.svg")` infers the format from the filename, writes the file and returns `None`.
+Use `svg(xml_text)` to wrap an existing SVG document.
 
 ### Labelled outputs
 

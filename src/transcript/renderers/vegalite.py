@@ -4,12 +4,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from pathlib import Path
 from typing import TYPE_CHECKING, TypeIs
 
 from ..output import Renderer
-from ..tmd import write
 from . import ConfigType, jsonify, load_spec, register
+from ._image_dump import ImageDumpMixin
 
 if TYPE_CHECKING:
     import altair as alt
@@ -175,7 +174,7 @@ def _output(spec, *, offline: bool):
     return (VegaliteOffline if offline else VegaliteInteractive)(snapshot)
 
 
-class _VegaliteBase(Renderer):
+class _VegaliteBase(ImageDumpMixin, Renderer):
     """Shared snapshot handling for the static and interactive renderers."""
 
     version = (1,)
@@ -189,15 +188,10 @@ class _VegaliteBase(Renderer):
         """Return the spec and data records serialized as JSON."""
         return json.dumps(self.spec, sort_keys=True, indent=2, allow_nan=False)
 
-    def dump(self, path: str | Path, format: str | None = None):
-        """Render the snapshot to a standalone SVG at the given path."""
-        if format is None:
-            format = Path(path).suffix
-        format = format.lstrip(".").lower()
-        if format == "svg":
-            write(Path(path), self._svg(self.spec))
-        else:
-            raise ValueError(f"Unsupported Vega-Lite export format: {format!r}")
+    def _dump(self, format: str | None = None):
+        if format and format != "svg":
+            raise NotImplemented(f"Unsupported export format: {format!r}")
+        return self._svg(self.spec)
 
     @classmethod
     def _validate(cls, data):
