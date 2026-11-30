@@ -190,7 +190,7 @@ def test_browser_only_html_skips_svg_conversion(monkeypatch):
     def unexpected(*args):
         pytest.fail("browser-only HTML requested an SVG")
 
-    monkeypatch.setattr(type(chart), "_svg", unexpected)
+    monkeypatch.setattr("transcript.renderers.vegalite._svg", unexpected)
     source = 'if "transcript.md":\n    chart\n    """' + chart.to_tmd() + '"""\n'
     html = parse(source, "chart.tmd.py").render_html()
     assert 'class="transcript-vegalite-spec"' in html
