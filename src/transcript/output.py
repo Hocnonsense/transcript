@@ -5,7 +5,14 @@ from __future__ import annotations
 import re
 from collections.abc import Iterable, Sequence
 from logging import warning
-from typing import TYPE_CHECKING, NamedTuple, Protocol, runtime_checkable
+from typing import (
+    TYPE_CHECKING,
+    NamedTuple,
+    NotRequired,
+    Protocol,
+    TypedDict,
+    runtime_checkable,
+)
 
 from .renderers import get
 
@@ -20,12 +27,12 @@ _FENCE = re.compile(
 )
 
 
-class BrowserScript(NamedTuple):
+class BrowserScript(TypedDict):
     """A pinned script needed to display a particular rendered output."""
 
-    name: str
     url: str
     integrity: str
+    window_alias: NotRequired[str]
 
 
 def fence(renderer: Renderer, data: str):
@@ -84,7 +91,7 @@ class Renderer(Protocol):
         *,
         boxed=True,
         origins=(),
-        scripts: tuple[BrowserScript, ...] = (),
+        scripts: dict[str, BrowserScript] | None = None,
     ):
         """Quickly return a ``Rendered`` for the given HTML and report files."""
         return Rendered(text, files or {}, children, boxed, origins, scripts)
@@ -165,7 +172,7 @@ class Rendered(NamedTuple):
     """Initial state of the statement code and its surrounding output box."""
     origins: tuple[str, ...] = ()
     """Online image origins this output can render, for the page's CSP."""
-    scripts: tuple[BrowserScript, ...] = ()
+    scripts: dict[str, BrowserScript] | None = None
     """Scripts to load in the reader's browser for this output."""
 
 

@@ -23,7 +23,8 @@ def test_page_loads_versioned_renderers_with_integrity_and_cache():
     assert match is not None
     config = json.loads(match.group(1))
     assert config["cache"] == "transcript-renderers-v1"
-    assert [resource["name"] for resource in config["resources"]] == [
+    resources = config["resources"]
+    assert list(resources) == [
         "markdown-it",
         "highlight.js",
         "highlight.js-default",
@@ -32,13 +33,25 @@ def test_page_loads_versioned_renderers_with_integrity_and_cache():
         "katex",
         "texmath",
     ]
-    assert [r["name"] for r in config["resources"] if r.get("optional")] == ["mermaid"]
+    flags = {k: r["optional"] for k, r in resources.items() if "optional" in r}
+    assert flags == {"mermaid": True}
+    assert {k: v["type"] for k, v in resources.items() if "type" in v} == {
+        "highlight.js-default": "style"
+    }
+    assert all("name" not in r for r in resources.values())
+    assert {
+        name: r["window_alias"] for name, r in resources.items() if "window_alias" in r
+    } == {
+        "markdown-it": "markdownit",
+        "highlight.js": "hljs",
+        "jsdiff": "Diff",
+    }
     assert all(
         resource["url"].startswith("https://cdn.jsdelivr.net/")
-        for resource in config["resources"]
+        for resource in resources.values()
     )
     assert all(
-        resource["integrity"].startswith("sha384-") for resource in config["resources"]
+        resource["integrity"].startswith("sha384-") for resource in resources.values()
     )
     assert '<div class="doc-md" data-tmd-span=' in html
     assert '<code class="doc-code" data-tmd-span=' in html

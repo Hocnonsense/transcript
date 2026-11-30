@@ -6,9 +6,7 @@ export async function renderMermaid(config: RendererConfig) {
     '.tmd-md-rendered pre > code.language-mermaid'
   );
   if (!blocks.length) return;
-  const resource = config.resources.find(entry => entry.name === 'mermaid');
-  if (!resource) return;
-  if (!await loadResource(resource, config.cache)) return;
+  if (!await loadResource('mermaid', config)) return;
   window.mermaid.initialize({ startOnLoad: false });
   for (const [index, code] of blocks.entries()) {
     const pre = code.parentElement;

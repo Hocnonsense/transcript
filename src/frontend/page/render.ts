@@ -32,7 +32,7 @@ function showError(error: Error) {
   try {
     source = JSON.parse(sourceNode.textContent);
     config = JSON.parse(configNode.textContent);
-    if (typeof source !== 'string' || !Array.isArray(config.resources)) return;
+    if (typeof source !== 'string' || typeof config.resources !== 'object' || !config.resources || Array.isArray(config.resources)) return;
   } catch (error) { return; }
 
   // The parsed review records and the body hash.
@@ -50,17 +50,17 @@ function showError(error: Error) {
     return new ReviewStore(source, reviewIsland.records, reviewIsland.hash)
   })(document.getElementById('transcript-reviews'));
 
-  window.transcriptLoadRendererScripts = async name => {
-    for (const resource of config.resources.filter(r => r.renderer === name)) {
-      if (!await loadResource(resource, config.cache)) return false;
+  window.transcriptLoadRendererScripts = async renderer => {
+    for (const [name, resource] of Object.entries(config.resources)) {
+      if (resource.renderer === renderer && !await loadResource(name, config)) return false;
     }
     return true;
   };
 
   async function render() {
     try {
-      for (const resource of config.resources.filter(r => !r.optional)) {
-        await loadResource(resource, config.cache);
+      for (const [name, resource] of Object.entries(config.resources)) {
+        if (!resource.optional && !resource.renderer) await loadResource(name, config);
       }
       configureDiff(window.Diff);
 

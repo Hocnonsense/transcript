@@ -27,7 +27,7 @@ class mermaid(ImageDumpMixin, markdown):
             raise NotImplementedError(f"Unsupported export format: {format!r}")
         from ..html._resources import _BROWSER_RESOURCES
 
-        resource = next(r for r in _BROWSER_RESOURCES if r["name"] == "mermaid")
+        resource = _BROWSER_RESOURCES["mermaid"]
         library = javascript(resource["url"], resource["integrity"])
         with chromium() as browser:
             page = browser.new_page(offline=True)

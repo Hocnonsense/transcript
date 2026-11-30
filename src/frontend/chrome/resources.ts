@@ -1,16 +1,15 @@
 interface BrowserResource {
-  name: string;
-  type: 'script' | 'style';
+  type?: 'script' | 'style';  // default 'script'
   url: string;
   integrity: string;
-  global?: keyof Window;
+  window_alias?: string;
   optional?: boolean;
   renderer?: string;
 }
 
 export interface RendererConfig {
   cache: string;
-  resources: BrowserResource[];
+  resources: Record<string, BrowserResource>;
 }
 
 const encoder = new TextEncoder();
@@ -64,12 +63,12 @@ async function download(resource: BrowserResource, cacheName: string) {
   return text;
 }
 
-async function install(resource: BrowserResource, text: string) {
+async function install(name: string, resource: BrowserResource, text: string) {
   // resource.type in 'style|script'
   if (resource.type === 'style') {
     // A stylesheet is inlined
     const style = document.createElement('style');
-    style.dataset.tmdLibrary = resource.name;
+    style.dataset.tmdLibrary = name;
     style.textContent = text;
     document.head.appendChild(style);
     return Promise.resolve();
@@ -81,20 +80,21 @@ async function install(resource: BrowserResource, text: string) {
     const url = URL.createObjectURL(blob);
     const script = document.createElement('script');
     script.src = url;
-    script.dataset.tmdLibrary = resource.name;
+    script.dataset.tmdLibrary = name;
     script.onload = () => { URL.revokeObjectURL(url); resolve(); };
-    script.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`could not execute ${resource.name}`)); };
+    script.onerror = () => { URL.revokeObjectURL(url); reject(new Error(`could not execute ${name}`)); };
     document.head.appendChild(script);
   });
 }
 
-export async function loadResource(resource: BrowserResource, cacheName: string): Promise<boolean> {
-  if (resource.global && window[resource.global]) return true;
+export async function loadResource(name: string, config: RendererConfig): Promise<boolean> {
   try {
-    await install(resource, await download(resource, cacheName));
+    const resource = config.resources[name];
+    if (resource.type !== 'style' && window[resource.window_alias ?? name]) return true;
+    await install(name, resource, await download(resource, config.cache));
     return true;
   } catch (error) {
-    console.error(`Could not load ${resource.name}`, error);
+    console.error(`Could not load ${name}`, error);
     return false;
   }
 }

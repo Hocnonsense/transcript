@@ -9,11 +9,13 @@ from . import register
 from ._image_dump import ImageDumpMixin
 from .svg import svg
 
-_VIZ = BrowserScript(
-    "viz-js",
-    "https://cdn.jsdelivr.net/npm/@viz-js/viz@3.31.0/dist/viz-global.js",
-    "sha384-iX6VK6ib27dxYB4T470zbHOsDDoLewuYvrIgv2B3XXe8kgfKsGMf8QIleFy6VPi4",
-)
+_VIZ: BrowserScript = {
+    "url": "https://cdn.jsdelivr.net/npm/@viz-js/viz@3.31.0/dist/viz-global.js",
+    "integrity": (
+        "sha384-iX6VK6ib27dxYB4T470zbHOsDDoLewuYvrIgv2B3XXe8kgfKsGMf8QIleFy6VPi4"
+    ),
+    "window_alias": "Viz",
+}
 
 
 @register
@@ -41,7 +43,7 @@ class graphviz(ImageDumpMixin, Renderer):
     def _dump(self, format: str | None = None):
         if format and format != "svg":
             raise ValueError(f"Unsupported Graphviz export format: {format!r}")
-        library = javascript(_VIZ.url, _VIZ.integrity)
+        library = javascript(_VIZ["url"], _VIZ["integrity"])
         with chromium() as browser:
             page = browser.new_page(offline=True)
             # Viz resolves its embedded WASM relative to a non-opaque document URL.
@@ -60,6 +62,6 @@ class graphviz(ImageDumpMixin, Renderer):
     def to_html(cls, slot):
         return cls._htmlout(
             f'<pre class="transcript-dot">{escape(slot.value)}</pre>',
-            scripts=(_VIZ,),
+            scripts={"viz-js": _VIZ},
             boxed=False,
         )

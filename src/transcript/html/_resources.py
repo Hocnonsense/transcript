@@ -9,71 +9,55 @@ from typing import TypedDict
 from ..output import Report
 from ._assets import ASSET_SCRIPTS, STYLE
 
-_BROWSER_RESOURCES = [
-    {
-        "name": "markdown-it",
-        "type": "script",
-        "global": "markdownit",
+_BROWSER_RESOURCES = {
+    "markdown-it": {
+        "window_alias": "markdownit",
         "url": "https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js",
         "integrity": (
             "sha384-wLhprpjsmjc/XYIcF+LpMxd8yS1gss6jhevOp6F6zhiIoFK6AmHtm4bGKtehTani"
         ),
     },
-    {
-        "name": "highlight.js",
-        "type": "script",
-        "global": "hljs",
+    "highlight.js": {
+        "window_alias": "hljs",
         "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/highlight.min.js",
         "integrity": (
             "sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
         ),
     },
-    {
-        "name": "highlight.js-default",
+    "highlight.js-default": {
         "type": "style",
         "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/styles/default.min.css",
         "integrity": (
             "sha384-4Y0nObtF3CbKnh+lpzmAVdAMtQXl+ganWiiv73RcGVdRdfVIya8Cao1C8ZsVRRDz"
         ),
     },
-    {
-        "name": "jsdiff",
-        "type": "script",
-        "global": "Diff",
+    "jsdiff": {
+        "window_alias": "Diff",
         "url": "https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js",
         "integrity": (
             "sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1"
         ),
     },
-    {
-        "name": "mermaid",
-        "type": "script",
-        "global": "mermaid",
+    "mermaid": {
         "optional": True,
         "url": "https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js",
         "integrity": (
             "sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4BwcjKXl0iVAJ"
         ),
     },
-    {
-        "name": "katex",
-        "type": "script",
-        "global": "katex",
+    "katex": {
         "url": "https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex.min.js",
         "integrity": (
             "sha384-J+9dG2KMoiR9hqcFao0IBLwxt6zpcyN68IgwzsCSkbreXUjmNVRhPFTssqdSGjwQ"
         ),
     },
-    {
-        "name": "texmath",
-        "type": "script",
-        "global": "texmath",
+    "texmath": {
         "url": "https://cdn.jsdelivr.net/npm/markdown-it-texmath@1.0.0/texmath.js",
         "integrity": (
             "sha384-ERKA1vEP+gG9/lHJfiz8Hjv1ZlDRqWpaPFNKHqR484Etc2xBJJXI7G548ptjx8Fr"
         ),
     },
-]
+}
 
 
 def _digest(script: str):
@@ -83,19 +67,11 @@ def _digest(script: str):
 
 
 def _renderer_config(reports: list[Report]):
-    resources = list(_BROWSER_RESOURCES)
-    scripts = dict.fromkeys(
-        (r.name, script) for r in reports for script in r.chunk.rendered.scripts
-    )
-    for renderer, script in scripts:
-        resources.append(
-            {
-                **script._asdict(),
-                "type": "script",
-                "optional": True,
-                "renderer": renderer,
-            }
-        )
+    resources = _BROWSER_RESOURCES | {
+        name: {**config, "renderer": report.name}
+        for report in reports
+        for name, config in (report.chunk.rendered.scripts or {}).items()
+    }
     encoded = json.dumps(
         {"cache": "transcript-renderers-v1", "resources": resources},
         separators=(",", ":"),
