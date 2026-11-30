@@ -88,9 +88,13 @@ async function install(resource: BrowserResource, text: string) {
   });
 }
 
-export async function loadResources(resources: BrowserResource[], cacheName: string) {
-  for (const resource of resources) {
-    if (resource.global && window[resource.global]) continue;
+export async function loadResource(resource: BrowserResource, cacheName: string): Promise<boolean> {
+  if (resource.global && window[resource.global]) return true;
+  try {
     await install(resource, await download(resource, cacheName));
+    return true;
+  } catch (error) {
+    console.error(`Could not load ${resource.name}`, error);
+    return false;
   }
 }

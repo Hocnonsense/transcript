@@ -55,6 +55,26 @@ _BROWSER_RESOURCES = [
             "sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4BwcjKXl0iVAJ"
         ),
     },
+    {
+        "name": "katex",
+        "type": "script",
+        "global": "katex",
+        "url": "https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex.min.js",
+        "integrity": (
+            "sha384-J+9dG2KMoiR9hqcFao0IBLwxt6zpcyN68IgwzsCSkbreXUjmN"
+            "VRhPFTssqdSGjwQ"
+        ),
+    },
+    {
+        "name": "texmath",
+        "type": "script",
+        "global": "texmath",
+        "url": "https://cdn.jsdelivr.net/npm/markdown-it-texmath@1.0.0/texmath.js",
+        "integrity": (
+            "sha384-ERKA1vEP+gG9/lHJfiz8Hjv1ZlDRqWpaPFNKHqR484Etc2xBJ"
+            "JXI7G548ptjx8Fr"
+        ),
+    },
 ]
 
 

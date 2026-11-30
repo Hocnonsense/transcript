@@ -29,6 +29,8 @@ def test_page_loads_versioned_renderers_with_integrity_and_cache():
         "highlight.js-default",
         "jsdiff",
         "mermaid",
+        "katex",
+        "texmath",
     ]
     assert [r["name"] for r in config["resources"] if r.get("optional")] == ["mermaid"]
     assert all(

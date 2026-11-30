@@ -12,9 +12,7 @@
     state(node, node.parentElement.querySelector('.transcript-preview') ? 'offline' : 'unavailable');
   }
   charts.forEach(node => state(node, 'rendering'));
-  try {
-    await window.transcriptLoadRendererScripts('vegalite');
-  } catch {
+  if (!await window.transcriptLoadRendererScripts('vegalite')) {
     charts.forEach(failed);
     return;
   }

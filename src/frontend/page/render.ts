@@ -1,4 +1,4 @@
-import { loadResources, type RendererConfig } from '../chrome/resources';
+import { loadResource, type RendererConfig } from '../chrome/resources';
 import { configureDiff } from '../review/text/diff';
 import { MarkdownReview } from '../review/review';
 import { ReviewStore } from '../review/reviewstore';
@@ -50,20 +50,27 @@ function showError(error: Error) {
     return new ReviewStore(source, reviewIsland.records, reviewIsland.hash)
   })(document.getElementById('transcript-reviews'));
 
-  window.transcriptLoadRendererScripts = name =>
-    loadResources(config.resources.filter(resource => resource.renderer === name), config.cache);
+  window.transcriptLoadRendererScripts = async name => {
+    for (const resource of config.resources.filter(r => r.renderer === name)) {
+      if (!await loadResource(resource, config.cache)) return false;
+    }
+    return true;
+  };
 
   async function render() {
-    // Load the libraries first, then fill the placeholders. The outline runs
-    // last so it sees every heading the Markdown pass produced.
     try {
-      await loadResources(config.resources.filter(resource => !resource.optional), config.cache);
-      if (typeof window.markdownit !== 'function' || !window.hljs) {
-        throw new Error('renderer libraries did not expose their browser globals');
+      for (const resource of config.resources.filter(r => !r.optional)) {
+        await loadResource(resource, config.cache);
       }
       configureDiff(window.Diff);
 
-      const markdown = window.markdownit('commonmark', { html: false }).enable('table');
+      const markdown = window.markdownit?.('commonmark', { html: false }).enable('table');
+      if (markdown && window.katex && window.texmath) {
+        markdown.use(window.texmath, {
+          engine: window.katex, delimiters: ['dollars', 'brackets'],
+          katexOptions: { output: 'mathml', trust: false, throwOnError: false },
+        });
+      }
       const regions: MarkdownReview[] = [];
       document.querySelectorAll(
         '.doc-md[data-tmd-span], ' +

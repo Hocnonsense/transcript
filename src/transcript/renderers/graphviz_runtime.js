@@ -2,7 +2,7 @@
   const graphs = document.querySelectorAll('pre.transcript-dot');
   if (!graphs.length) return;
   try {
-    await window.transcriptLoadRendererScripts('graphviz');
+    if (!await window.transcriptLoadRendererScripts('graphviz')) return;
     const viz = await window.Viz.instance();
     for (const source of graphs) {
       try {

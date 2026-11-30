@@ -4,6 +4,7 @@
  *  placeholders carrying character offsets into the source island. */
 
 import { MarkdownReview } from '../review/review';
+import { MarkdownParser } from '../types';
 
 /** Decode `data-tmd-string-lines` (e.g. "1,4-5") into a set of 1-based lines. */
 export function lineRanges(text: string) {
@@ -39,6 +40,11 @@ function codeLines(node, source: string) {
   }));
 }
 
+function highlightPython(node: HTMLElement, code: string) {
+  if (window.hljs) node.innerHTML = window.hljs.highlight(code, { language: 'python' }).value;
+  else node.textContent = code;
+}
+
 export function renderCode(node, source: string) {
   const lines = codeLines(node, source);
   node.replaceChildren(...lines.map(lineData => {
@@ -52,9 +58,7 @@ export function renderCode(node, source: string) {
       string.textContent = lineData.text;
       line.appendChild(string);
     } else {
-      line.innerHTML = window.hljs.highlight(
-        lineData.text, { language: 'python' }
-      ).value;
+      highlightPython(line, lineData.text);
     }
     return line;
   }));
@@ -83,7 +87,7 @@ export function renderScript(node, source: string) {
   pre.className = 'script-code';
   const child = document.createElement('code');
   child.className = 'language-python';
-  child.innerHTML = window.hljs.highlight(code, { language: 'python' }).value;
+  highlightPython(child, code);
   pre.appendChild(child);
   node.replaceChildren(summary, pre);
 }
@@ -105,11 +109,13 @@ export function externalLinks(root) {
  *  sliced from the island, decoded to the exact string, and rendered here.
  *  Builds the popup DOM, maps rendered text to the literal, binds its own
  *  interactions. */
-export function initMarkdownRegion(node, markdown, source: string) {
+export function initMarkdownRegion(node, markdown: MarkdownParser, source: string) {
   const [start, end] = sourceSpan(node);
   const raw = source.slice(start, end);
   const region = new MarkdownReview(node as HTMLElement, raw, start, end);
-  region.rendered.innerHTML = markdown.render(region.literal);
+  if (markdown) {
+    region.rendered.innerHTML = markdown.render(region.literal);
+  } else { region.rendered.textContent = region.literal };
   externalLinks(region.rendered);
   region.align();
   region.wire();
