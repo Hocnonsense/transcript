@@ -4,21 +4,36 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING, TypeIs
 
-from ..output import Renderer
+from ..html.browser import chromium, javascript
+from ..output import BrowserScript, Renderer
 from . import ConfigType, jsonify, load_spec, register
+from ._image_dump import ImageDumpMixin
 
 if TYPE_CHECKING:
     import altair as alt
 
     ConfigOrFig = ConfigType | alt.TopLevelMixin
 
-_CDN = [
-    "https://cdn.jsdelivr.net/npm/vega@6",
-    "https://cdn.jsdelivr.net/npm/vega-lite@6.4",
-    "https://cdn.jsdelivr.net/npm/vega-embed@6",
-]
+_SCRIPTS = (
+    BrowserScript(
+        "vega",
+        "https://cdn.jsdelivr.net/npm/vega@6.4.0/build/vega.min.js",
+        "sha384-VKdcJr3ZaBIJMbVcopTAI/JEuUkSY6qnwVu9iLuw0DnQ9gQ1JjsfZJhXFQAgNi43",
+    ),
+    BrowserScript(
+        "vega-lite",
+        "https://cdn.jsdelivr.net/npm/vega-lite@6.4.3/build/vega-lite.min.js",
+        "sha384-9/70gNCfOu6G7xXvkdreMfuqAEsoaGJVXV2BN/JLRXkSmcGvnMqtsRx8HZtUWAvI",
+    ),
+    BrowserScript(
+        "vega-embed",
+        "https://cdn.jsdelivr.net/npm/vega-embed@6.29.0/build/vega-embed.min.js",
+        "sha384-M+Ax7e/WFJpxSOF09HzI+Sj4wg9ottVd/uxmV2ItGGh02fLH28t2FAOJx3TJBap5",
+    ),
+)
 
 _DEFAULT_WIDTH = 800
 _DEFAULT_HEIGHT = 450
@@ -47,72 +62,6 @@ _STATUS = (
     '<span class="transcript-status" data-state="offline" role="status">offline</span>'
 )
 
-# The report starts from the static preview and upgrades it to an interactive
-# chart once the Vega runtime is available. Offline (or with JavaScript
-# disabled) the preview stays, so the report keeps working without a network.
-_LOADER_SCRIPT = """
-(function () {
-  const charts = [];
-  document.querySelectorAll('script.transcript-vegalite-spec').forEach(node => {
-    charts.push({ node: node, container: node.parentElement });
-  });
-  if (!charts.length) return;
-  const sources = __SOURCES__;
-  const dark = window.matchMedia('(prefers-color-scheme: dark)');
-  const darkConfig = {
-    background: 'transparent',
-    axis: {
-      domainColor: '#888', gridColor: '#3a3a3a', tickColor: '#888',
-      labelColor: '#d5d5d5', titleColor: '#d5d5d5',
-    },
-    legend: {labelColor: '#d5d5d5', titleColor: '#d5d5d5'},
-    title: {color: '#d5d5d5'},
-    view: {stroke: '#888'},
-  };
-  function setState(container, state) {
-    const status = container.querySelector('.transcript-status');
-    if (status) {
-      status.dataset.state = state;
-      status.textContent = state;
-    }
-  }
-  charts.forEach(chart => setState(chart.container, 'rendering'));
-  function load(src) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.appendChild(script);
-    });
-  }
-  function upgrade() {
-    charts.forEach(chart => {
-      const node = chart.node;
-      const preview = chart.container.querySelector('.transcript-preview');
-      const target = document.createElement('div');
-      const spec = JSON.parse(node.textContent);
-      const config = dark.matches ? darkConfig : {background: 'transparent'};
-      vegaEmbed(target, spec, {renderer: 'svg', config}).then(
-        () => {
-          if (preview) preview.replaceWith(target);
-          else node.before(target);
-          node.remove();
-          setState(chart.container, 'interactive');
-        },
-        () => {
-          setState(chart.container, 'offline');
-        },
-      );
-    });
-  }
-  sources
-    .reduce((chain, src) => chain.then(() => load(src)), Promise.resolve())
-    .then(upgrade)
-    .catch(() => charts.forEach(chart => setState(chart.container, 'offline')));
-})();
-""".replace("__SOURCES__", json.dumps(_CDN))
-
 
 def _records(rows):
     """Export pandas or polars rows through their public methods, without imports."""
@@ -134,7 +83,7 @@ def is_altair_chart(value) -> TypeIs[alt.TopLevelMixin]:
     return isinstance(value, alt.TopLevelMixin)
 
 
-def vegalite(spec: ConfigOrFig, data=None, *, offline: bool = False):
+def vegalite(spec: ConfigOrFig, data=None, *, offline: bool = True):
     """Record a Vega-Lite spec, optionally replacing its data.
 
     ``spec`` is a TopLevelMixin, Vega-Lite specification mapping or configfile.
@@ -144,12 +93,10 @@ def vegalite(spec: ConfigOrFig, data=None, *, offline: bool = False):
     Relative filenames are resolved against the current working directory,
     like any Python file read.
 
-    By default the chart is a static preview that a browser upgrades to an
-    interactive chart (tooltips, zoom, action menu) once the Vega runtime can
-    be loaded from a CDN; a status hint next to the chart shows whether it is
-    ``offline``, ``rendering``, or ``interactive``. ``offline=True`` keeps the
-    chart a pure static SVG: no dynamic rendering, no CDN, and the report keeps
-    its strict Content Security Policy.
+    Both modes render an interactive chart when the browser can load Vega.
+    By default, HTML export embeds an SVG preview for offline viewing.
+    Set offline=False to skip generating the preview, or call dump() to
+    record a static SVG snapshot.
     """
 
     if is_altair_chart(spec):
@@ -164,87 +111,95 @@ def vegalite(spec: ConfigOrFig, data=None, *, offline: bool = False):
         snapshot["data"] = {"values": _records(data)}
     snapshot.setdefault("width", _DEFAULT_WIDTH)
     snapshot.setdefault("height", _DEFAULT_HEIGHT)
-    return _output(snapshot, offline=offline)
+    return Vegalite(snapshot, offline=offline)
 
 
-def _output(spec, *, offline: bool):
-    """Wrap a complete Vega-Lite specification in the selected renderer."""
-    snapshot = jsonify(spec, context="Vega-Lite output")
-    return (VegaliteOffline if offline else VegaliteInteractive)(snapshot)
+@register
+class Vegalite(ImageDumpMixin, Renderer):
+    """An interactive Vega-Lite chart with an optional offline preview."""
 
-
-class _VegaliteBase(Renderer):
-    """Shared snapshot handling for the static and interactive renderers."""
-
-    version = (1,)
+    name = "vegalite"
+    version = (2,)
+    runtime = (
+        Path(__file__).with_name("vegalite_runtime.js").read_text(encoding="utf-8")
+    )
     STYLE = _STYLE
 
-    def __init__(self, spec):
-        self._validate(spec)
+    def __init__(self, spec: dict, *, offline: bool = True):
+        if not isinstance(spec, dict):
+            raise ValueError("Vega-Lite spec must be a mapping")
+        if not isinstance(offline, bool):
+            raise ValueError("Vega-Lite offline must be a boolean")
         self.spec = spec
+        self.offline = offline
 
     def serialize(self):
         """Return the spec and data records serialized as JSON."""
-        return json.dumps(self.spec, sort_keys=True, indent=2, allow_nan=False)
-
-    @classmethod
-    def _validate(cls, data):
-        if not isinstance(data, dict):
-            raise ValueError("Vega-Lite output data must be a mapping")
-
-    @classmethod
-    def _svg(cls, parsed: dict):
-        try:
-            import vl_convert
-        except ImportError as error:
-            raise RuntimeError(
-                'Vega-Lite HTML export requires: pip install "transcript[vegalite]"'
-            ) from error
-        # Keep Vega-Lite's default white background: a transparent preview
-        # would render dark text invisible on the report's dark color scheme.
-        return vl_convert.vegalite_to_svg(parsed, allowed_base_urls=[])
-
-
-@register
-class VegaliteOffline(_VegaliteBase):
-    """Render a snapshot to a static SVG chart during HTML export."""
-
-    name = "vegalite_offline"
-
-    @classmethod
-    def to_html(cls, slot):
-        """Render stored data to a static SVG chart with no report files."""
-        parsed = json.loads(slot.value)
-        cls._validate(parsed)
-        return cls._htmlout(
-            '<div class="transcript-chart"><div class="transcript-frame">'
-            f"{cls._svg(parsed)}{_STATUS}</div></div>"
+        return json.dumps(
+            {"spec": self.spec, "offline": self.offline},
+            sort_keys=True,
+            indent=2,
+            allow_nan=False,
         )
 
-
-@register
-class VegaliteInteractive(_VegaliteBase):
-    """Show a static preview and upgrade it online to an interactive chart."""
-
-    name = "vegalite_interactive"
+    def _dump(self, format: str | None = None):
+        if format and format != "svg":
+            raise NotImplementedError(f"Unsupported export format: {format!r}")
+        return _svg(self.spec)
 
     @classmethod
     def to_html(cls, slot):
-        """Return the static preview plus the spec the browser runtime embeds."""
-        parsed = json.loads(slot.value)
-        cls._validate(parsed)
-        body = json.dumps(parsed, sort_keys=True, separators=(",", ":"))
+        snapshot = json.loads(slot.value)
+        chart = cls(snapshot["spec"], offline=snapshot["offline"])
+        body = json.dumps(chart.spec, sort_keys=True, separators=(",", ":"))
         body = body.replace("<", "\\u003c")
+        if chart.offline:
+            preview = f'<div class="transcript-preview">{_svg(chart.spec)}</div>'
+            status = _STATUS
+        else:
+            preview = ""
+            status = (
+                '<span class="transcript-status" data-state="unavailable" '
+                'role="status">'
+                "Interactive renderer required</span>"
+            )
         return cls._htmlout(
-            '<div class="transcript-chart">'
-            f'<div class="transcript-preview">{cls._svg(parsed)}</div>'
-            f"{_STATUS}"
+            f'<div class="transcript-chart">{preview}{status}'
             '<script type="application/json" class="transcript-vegalite-spec">'
-            f"{body}</script></div>"
+            f"{body}</script></div>",
+            scripts=_SCRIPTS,
         )
 
-    runtime = _LOADER_SCRIPT
-    """Return the loader that upgrades previews when the CDN is reachable."""
+    sources = ["'unsafe-eval'"]  # Vega compiles expressions in the browser.
 
-    sources = ["https://cdn.jsdelivr.net"]
-    """Allow the Vega runtime scripts from the jsDelivr CDN."""
+
+def _svg(spec: dict):
+    libraries = [javascript(script.url, script.integrity) for script in _SCRIPTS]
+    with chromium() as browser:
+        from playwright.sync_api import Error
+
+        page = browser.new_page(offline=True)
+        for library in libraries:
+            page.add_script_tag(path=library)
+        try:
+            return page.evaluate(
+                """async spec => {
+                        const loader = vega.loader();
+                        let blockedUrl;
+                        loader.load = async url => {
+                            blockedUrl = url;
+                            throw new Error('External data load blocked');
+                        };
+                        const {view} = await vegaEmbed(document.body, spec, {
+                            mode: 'vega-lite', renderer: 'svg', actions: false, loader,
+                        });
+                        // Vega may log a failed load and return an empty view.
+                        if (blockedUrl !== undefined) {
+                            throw Error('External data url not allowed: ' + blockedUrl);
+                        }
+                        return view.toSVG();
+                    }""",
+                spec,
+            )
+        except Error as error:
+            raise ValueError(f"Vega-Lite to SVG conversion failed: {error}") from error

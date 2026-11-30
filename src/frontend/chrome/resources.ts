@@ -1,3 +1,18 @@
+interface BrowserResource {
+  name: string;
+  type: 'script' | 'style';
+  url: string;
+  integrity: string;
+  global?: keyof Window;
+  optional?: boolean;
+  renderer?: string;
+}
+
+export interface RendererConfig {
+  cache: string;
+  resources: BrowserResource[];
+}
+
 const encoder = new TextEncoder();
 
 function base64(bytes) {
@@ -9,7 +24,7 @@ function base64(bytes) {
 /** Check a library against the SRI hash recorded in the page config,
  *  so a tampered CDN response or cache entry is never executed.
  */
-async function verified(resource, text) {
+async function verified(resource: BrowserResource, text: string) {
   const [algorithm, expected] = resource.integrity.split('-', 2);
   if (algorithm !== 'sha384' || !expected) return false;
   const digest = await crypto.subtle.digest('SHA-384', encoder.encode(text));
@@ -19,7 +34,7 @@ async function verified(resource, text) {
 /** Cache first, then the CDN. Both paths go through `verified`,
  *  so a stale or tampered cache entry is dropped and refetched instead of trusted.
  */
-async function download(resource, cacheName) {
+async function download(resource: BrowserResource, cacheName: string) {
   let cache;
   if ('caches' in window) {
     try { cache = await caches.open(cacheName); } catch (error) { cache = null; }
@@ -49,7 +64,7 @@ async function download(resource, cacheName) {
   return text;
 }
 
-async function install(resource, text) {
+async function install(resource: BrowserResource, text: string) {
   // resource.type in 'style|script'
   if (resource.type === 'style') {
     // A stylesheet is inlined
@@ -73,12 +88,9 @@ async function install(resource, text) {
   });
 }
 
-export async function loadResources(resources, cacheName) {
+export async function loadResources(resources: BrowserResource[], cacheName: string) {
   for (const resource of resources) {
     if (resource.global && window[resource.global]) continue;
     await install(resource, await download(resource, cacheName));
-  }
-  if (typeof window.markdownit !== 'function' || !window.hljs) {
-    throw new Error('renderer libraries did not expose their browser globals');
   }
 }

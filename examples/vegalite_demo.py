@@ -1,4 +1,4 @@
-"""Render pandas and polars DataFrames as static and interactive charts."""
+"""Render interactive charts with and without an offline preview."""
 
 import pandas as pd
 
@@ -15,12 +15,10 @@ if "transcript.md":
     """
     # Vega-Lite charts
 
-    The pandas chart is a pure static SVG built from the adjacent
-    `vegalite.yaml`; the polars chart upgrades to an interactive scatter from
-    an inline specification when the page is online (hover a point for its
-    recorded values).
+    The bar chart includes an offline preview. The scatter plot is drawn by
+    the browser when Vega loads. Hover a point to see its recorded values.
 
-    ## pandas (offline)
+    ## Bar chart with offline preview
     """
     vegalite("vegalite.yaml", pandas_frame, offline=True)
 
@@ -41,6 +39,6 @@ config_dict = {
 
 if "transcript.md":
     """
-    ## polars (interactive)
+    ## Browser-rendered scatter plot
     """
-    vegalite(config_dict, pandas_frame)
+    vegalite(config_dict, pandas_frame, offline=False)

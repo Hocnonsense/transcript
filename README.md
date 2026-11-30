@@ -297,7 +297,8 @@ chart = (
         tooltip=["sample:N", "score:Q"],
     )
 )
-
+# Write a separate SVG file to previe
+# vegalite(chart).dump("scores.svg")
 if "transcript.md":
     """
     ## Altair chart
@@ -306,9 +307,35 @@ if "transcript.md":
 ```
 
 HTML export inlines a static SVG preview, so the report stays a single offline file.
-Online, the preview is upgraded to an interactive chart by default; pass `offline=True` to keep a pure static SVG.
+Pass `offline=False` to skip SVG generation and draw the chart entirely in the browser. For a static figure, use `vegalite(chart).dump()`.
 
 Alternatively, `vegalite(config, data=None)` accepts a custom Vega-Lite configuration and optional pandas or polars data. See the [custom configuration and data example](https://github.com/Hocnonsense/transcript/blob/main/examples/vegalite_demo.py).
+
+### Graphviz diagrams
+
+Pass DOT text or a `Path` to `graphviz()`.
+The reader’s browser uses `Viz.js` to draw the graph.
+
+```python
+from pathlib import Path
+from transcript import graphviz
+
+dag = graphviz(Path("sample.dot"))  # or graphviz("digraph { reads -> assembly }")
+if "transcript.md":
+    dag
+```
+
+### Mermaid diagrams
+
+Use a `mermaid` Markdown fence or wrap diagram source with `transcript.mermaid(code)`.
+The exported page loads `Mermaid.js` when it finds its first diagram.
+Install `transcript.md[html]` to use `mermaid(code).dump("diagram.svg")`, it will also cache `Mermaid.js`.
+
+### Static SVG snapshots
+
+For Vega-Lite, Graphviz, and Mermaid, `chart.dump()` renders once and returns a static SVG that can appear directly in a report.
+`chart.dump("figure.svg")` infers the format from the filename, writes the file and returns `None`.
+Use `svg(xml_text)` to wrap an existing SVG document.
 
 ### Labelled outputs
 
@@ -534,7 +561,7 @@ The `.html` suffix passed through `-o` selects HTML export.
 
 ## Development
 
-The Pixi development environment includes the HTML renderer, Datavzrd, Vega-Lite (via `vl-convert`), pandas, and polars, and targets Linux x86-64 and Python 3.14.
+The Pixi development environment includes the HTML renderer, Datavzrd, Vega-Lite (via headless Chromium), pandas, and polars, and targets Linux x86-64 and Python 3.14.
 From the repository root:
 
 ```bash

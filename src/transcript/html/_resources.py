@@ -9,49 +9,53 @@ from typing import TypedDict
 from ..output import Report
 from ._assets import ASSET_SCRIPTS, STYLE
 
-_BROWSER_RENDERERS = {
-    "cache": "transcript-renderers-v1",
-    "resources": [
-        {
-            "name": "markdown-it",
-            "type": "script",
-            "global": "markdownit",
-            "url": "https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js",
-            "integrity": (
-                "sha384-wLhprpjsmjc/XYIcF+LpMxd8yS1gss6jhevOp6F6zhiIoFK6AmHtm4bG"
-                "KtehTani"
-            ),
-        },
-        {
-            "name": "highlight.js",
-            "type": "script",
-            "global": "hljs",
-            "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/highlight.min.js",
-            "integrity": (
-                "sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTM"
-                "Vq24MBix"
-            ),
-        },
-        {
-            "name": "highlight.js-default",
-            "type": "style",
-            "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/styles/default.min.css",
-            "integrity": (
-                "sha384-4Y0nObtF3CbKnh+lpzmAVdAMtQXl+ganWiiv73RcGVdRdfVIya8Cao1"
-                "C8ZsVRRDz"
-            ),
-        },
-        {
-            "name": "jsdiff",
-            "type": "script",
-            "global": "Diff",
-            "url": "https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js",
-            "integrity": (
-                "sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1"
-            ),
-        },
-    ],
-}
+_BROWSER_RESOURCES = [
+    {
+        "name": "markdown-it",
+        "type": "script",
+        "global": "markdownit",
+        "url": "https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js",
+        "integrity": (
+            "sha384-wLhprpjsmjc/XYIcF+LpMxd8yS1gss6jhevOp6F6zhiIoFK6AmHtm4bGKtehTani"
+        ),
+    },
+    {
+        "name": "highlight.js",
+        "type": "script",
+        "global": "hljs",
+        "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/highlight.min.js",
+        "integrity": (
+            "sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
+        ),
+    },
+    {
+        "name": "highlight.js-default",
+        "type": "style",
+        "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/styles/default.min.css",
+        "integrity": (
+            "sha384-4Y0nObtF3CbKnh+lpzmAVdAMtQXl+ganWiiv73RcGVdRdfVIya8Cao1C8ZsVRRDz"
+        ),
+    },
+    {
+        "name": "jsdiff",
+        "type": "script",
+        "global": "Diff",
+        "url": "https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js",
+        "integrity": (
+            "sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1"
+        ),
+    },
+    {
+        "name": "mermaid",
+        "type": "script",
+        "global": "mermaid",
+        "optional": True,
+        "url": "https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js",
+        "integrity": (
+            "sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4BwcjKXl0iVAJ"
+        ),
+    },
+]
 
 
 def _digest(script: str):
@@ -60,8 +64,24 @@ def _digest(script: str):
     return f"'sha256-{digest}'"
 
 
-def _renderer_config():
-    encoded = json.dumps(_BROWSER_RENDERERS, separators=(",", ":"))
+def _renderer_config(reports: list[Report]):
+    resources = list(_BROWSER_RESOURCES)
+    scripts = dict.fromkeys(
+        (r.name, script) for r in reports for script in r.chunk.rendered.scripts
+    )
+    for renderer, script in scripts:
+        resources.append(
+            {
+                **script._asdict(),
+                "type": "script",
+                "optional": True,
+                "renderer": renderer,
+            }
+        )
+    encoded = json.dumps(
+        {"cache": "transcript-renderers-v1", "resources": resources},
+        separators=(",", ":"),
+    )
     return (
         '<script id="transcript-renderers" type="application/json">'
         + encoded.replace("<", "\\u003c").replace(">", "\\u003e")
@@ -122,7 +142,7 @@ def page_resources(reports: list[Report], origins: list[str], island: str = ""):
     styles = [STYLE]
     runtimes = []
     sources = [*map(_digest, ASSET_SCRIPTS)]
-    for renderer in {r.name: r.chunk.renderer for r in reports}.values():
+    for renderer in dict.fromkeys(report.chunk.renderer for report in reports):
         if renderer.STYLE:
             styles.append(renderer.STYLE)
         if renderer.runtime:
@@ -132,9 +152,7 @@ def page_resources(reports: list[Report], origins: list[str], island: str = ""):
     for runtime in dict.fromkeys(runtimes):
         sources.append(_digest(runtime))
         runtime_tags.append(f"<script>{runtime}</script>")
-    if runtime_tags:
-        # No runtime means nothing reads the payload; static renderers
-        # already emit their final HTML into the report block.
+    if any(report.files for report in reports):
         sources.extend(["data:", "'unsafe-eval'"])
         image_src = "data: blob:"
         payload = (
@@ -161,7 +179,7 @@ def page_resources(reports: list[Report], origins: list[str], island: str = ""):
         part
         for part in (
             island,
-            _renderer_config(),
+            _renderer_config(reports),
             *(f"<script>{script}</script>" for script in ASSET_SCRIPTS),
             payload,
             *runtime_tags,

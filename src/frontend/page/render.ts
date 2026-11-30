@@ -1,8 +1,9 @@
-import { loadResources } from '../chrome/resources';
+import { loadResources, type RendererConfig } from '../chrome/resources';
 import { configureDiff } from '../review/text/diff';
 import { MarkdownReview } from '../review/review';
 import { ReviewStore } from '../review/reviewstore';
 import { initMarkdownRegion, renderCode, renderScript } from './code';
+import { renderMermaid } from './mermaid';
 import { outline } from './outline';
 
 /** Show a load/render failure without discarding the embedded source. */
@@ -26,7 +27,8 @@ function showError(error: Error) {
   const configNode = document.getElementById('transcript-renderers');  // _resources._renderer_config
   if (!sourceNode || !configNode) return;
 
-  let source, config;
+  let source: string;
+  let config: RendererConfig;
   try {
     source = JSON.parse(sourceNode.textContent);
     config = JSON.parse(configNode.textContent);
@@ -48,11 +50,17 @@ function showError(error: Error) {
     return new ReviewStore(source, reviewIsland.records, reviewIsland.hash)
   })(document.getElementById('transcript-reviews'));
 
+  window.transcriptLoadRendererScripts = name =>
+    loadResources(config.resources.filter(resource => resource.renderer === name), config.cache);
+
   async function render() {
     // Load the libraries first, then fill the placeholders. The outline runs
     // last so it sees every heading the Markdown pass produced.
     try {
-      await loadResources(config.resources, config.cache);
+      await loadResources(config.resources.filter(resource => !resource.optional), config.cache);
+      if (typeof window.markdownit !== 'function' || !window.hljs) {
+        throw new Error('renderer libraries did not expose their browser globals');
+      }
       configureDiff(window.Diff);
 
       const markdown = window.markdownit('commonmark', { html: false }).enable('table');
@@ -72,6 +80,7 @@ function showError(error: Error) {
       outline(document);
       document.documentElement.dataset.tmdRendered = 'true';
       document.dispatchEvent(new CustomEvent('transcript-rendered'));
+      void renderMermaid(config);
     } catch (error) {
       showError(error instanceof Error ? error : new Error(String(error)));
     }

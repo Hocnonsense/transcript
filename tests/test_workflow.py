@@ -16,7 +16,8 @@ PLOT = 'image(matplotlib_plot(data["value"]), alt="A line plot of the sample val
 
 
 @pytest.fixture
-def document(tmp_path: Path):
+def document(tmp_path: Path, monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("MPLBACKEND", "Agg")
     for name in ("demo.py", "data.json"):
         shutil.copyfile(EXAMPLES / name, tmp_path / name)
     return tmp_path / "demo.py"

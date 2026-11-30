@@ -47,13 +47,13 @@ if "transcript.md":
     # Composed panel grid
 
     Four charts share a two-column grid. Each panel keeps its own renderer:
-    the second is a labelled static SVG, while the others upgrade to
+    the last is a static SVG, while the others upgrade to
     interactive charts when the page is online.
     """
     compose(
         fig1,
         vegalite({**score_by_sample, "mark": "tick"}, frame),
         vegalite({**score_by_count, "mark": "area"}, frame),
-        vegalite(score_by_count, frame, offline=True),
+        vegalite(score_by_count, frame).dump(),
         ncol=2,
     )

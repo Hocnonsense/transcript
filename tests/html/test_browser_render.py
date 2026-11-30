@@ -28,7 +28,9 @@ def test_page_loads_versioned_renderers_with_integrity_and_cache():
         "highlight.js",
         "highlight.js-default",
         "jsdiff",
+        "mermaid",
     ]
+    assert [r["name"] for r in config["resources"] if r.get("optional")] == ["mermaid"]
     assert all(
         resource["url"].startswith("https://cdn.jsdelivr.net/")
         for resource in config["resources"]
