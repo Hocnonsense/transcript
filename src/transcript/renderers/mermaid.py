@@ -1,37 +1,8 @@
 """Mermaid diagrams in Markdown, with optional local SVG export."""
 
-import base64
-import hashlib
-import os
-from pathlib import Path
-from urllib.parse import urlsplit
-from urllib.request import urlopen
-
-from ..html.browser import chromium
-from ..tmd import write
+from ..html.browser import chromium, javascript
 from ._image_dump import ImageDumpMixin
 from .markdown import markdown
-
-
-def _javascript():
-    from ..html._resources import _BROWSER_RENDERERS
-
-    resource = next(
-        r for r in _BROWSER_RENDERERS["resources"] if r["name"] == "mermaid"
-    )
-    url = resource["url"]
-    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
-    path = cache / "transcript" / urlsplit(url).path.removeprefix("/npm/")
-    if path.is_file():
-        return path
-    with urlopen(url, timeout=60) as response:
-        data = response.read()
-    digest = base64.b64encode(hashlib.sha384(data).digest()).decode()
-    if f"sha384-{digest}" != resource["integrity"]:
-        raise RuntimeError("Mermaid.js download failed its integrity check")
-    path.parent.mkdir(parents=True, exist_ok=True)
-    write(path, data.decode("utf-8"))
-    return path
 
 
 class mermaid(ImageDumpMixin, markdown):
@@ -53,8 +24,11 @@ class mermaid(ImageDumpMixin, markdown):
 
     def _dump(self, format: str | None = None):
         if format and format != "svg":
-            raise NotImplemented(f"Unsupported export format: {format!r}")
-        library = _javascript()
+            raise NotImplementedError(f"Unsupported export format: {format!r}")
+        from ..html._resources import _BROWSER_RESOURCES
+
+        resource = next(r for r in _BROWSER_RESOURCES if r["name"] == "mermaid")
+        library = javascript(resource["url"], resource["integrity"])
         with chromium() as browser:
             page = browser.new_page(offline=True)
             page.add_script_tag(path=library)

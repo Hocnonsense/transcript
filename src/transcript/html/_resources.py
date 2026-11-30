@@ -9,61 +9,53 @@ from typing import TypedDict
 from ..output import Report
 from ._assets import ASSET_SCRIPTS, STYLE
 
-_BROWSER_RENDERERS = {
-    "cache": "transcript-renderers-v1",
-    "resources": [
-        {
-            "name": "markdown-it",
-            "type": "script",
-            "global": "markdownit",
-            "url": "https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js",
-            "integrity": (
-                "sha384-wLhprpjsmjc/XYIcF+LpMxd8yS1gss6jhevOp6F6zhiIoFK6AmHtm4bG"
-                "KtehTani"
-            ),
-        },
-        {
-            "name": "highlight.js",
-            "type": "script",
-            "global": "hljs",
-            "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/highlight.min.js",
-            "integrity": (
-                "sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTM"
-                "Vq24MBix"
-            ),
-        },
-        {
-            "name": "highlight.js-default",
-            "type": "style",
-            "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/styles/default.min.css",
-            "integrity": (
-                "sha384-4Y0nObtF3CbKnh+lpzmAVdAMtQXl+ganWiiv73RcGVdRdfVIya8Cao1C"
-                "8ZsVRRDz"
-            ),
-        },
-        {
-            "name": "jsdiff",
-            "type": "script",
-            "global": "Diff",
-            "url": "https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js",
-            "integrity": (
-                "sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw"
-                "+JQoyRD1"
-            ),
-        },
-        {
-            "name": "mermaid",
-            "type": "script",
-            "global": "mermaid",
-            "optional": True,
-            "url": "https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js",
-            "integrity": (
-                "sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4Bwcj"
-                "KXl0iVAJ"
-            ),
-        },
-    ],
-}
+_BROWSER_RESOURCES = [
+    {
+        "name": "markdown-it",
+        "type": "script",
+        "global": "markdownit",
+        "url": "https://cdn.jsdelivr.net/npm/markdown-it@14.1.0/dist/markdown-it.min.js",
+        "integrity": (
+            "sha384-wLhprpjsmjc/XYIcF+LpMxd8yS1gss6jhevOp6F6zhiIoFK6AmHtm4bGKtehTani"
+        ),
+    },
+    {
+        "name": "highlight.js",
+        "type": "script",
+        "global": "hljs",
+        "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/highlight.min.js",
+        "integrity": (
+            "sha384-wjfDDhOPPdjtva8vWBhWeVprSpmxisEu5aYT3q1JyACqXpdKpo3PWZTMVq24MBix"
+        ),
+    },
+    {
+        "name": "highlight.js-default",
+        "type": "style",
+        "url": "https://cdn.jsdelivr.net/gh/highlightjs/cdn-release@11.12.0/build/styles/default.min.css",
+        "integrity": (
+            "sha384-4Y0nObtF3CbKnh+lpzmAVdAMtQXl+ganWiiv73RcGVdRdfVIya8Cao1C8ZsVRRDz"
+        ),
+    },
+    {
+        "name": "jsdiff",
+        "type": "script",
+        "global": "Diff",
+        "url": "https://cdn.jsdelivr.net/npm/diff@9.0.0/dist/diff.min.js",
+        "integrity": (
+            "sha384-TvJwlBkfFFd9hmaVfyJyF6lIPjAUL6x01MvObCeUao5yP6QZ6owU6fqw+JQoyRD1"
+        ),
+    },
+    {
+        "name": "mermaid",
+        "type": "script",
+        "global": "mermaid",
+        "optional": True,
+        "url": "https://cdn.jsdelivr.net/npm/mermaid@11.12.2/dist/mermaid.min.js",
+        "integrity": (
+            "sha384-1ggI9FC3CkghppRD/XCR4aD+jp4DxwXlJIW0wxhyTLNKuiZEW3c4BwcjKXl0iVAJ"
+        ),
+    },
+]
 
 
 def _digest(script: str):
@@ -73,7 +65,10 @@ def _digest(script: str):
 
 
 def _renderer_config():
-    encoded = json.dumps(_BROWSER_RENDERERS, separators=(",", ":"))
+    encoded = json.dumps(
+        {"cache": "transcript-renderers-v1", "resources": _BROWSER_RESOURCES},
+        separators=(",", ":"),
+    )
     return (
         '<script id="transcript-renderers" type="application/json">'
         + encoded.replace("<", "\\u003c").replace(">", "\\u003e")

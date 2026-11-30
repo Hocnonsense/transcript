@@ -29,9 +29,11 @@ class svg(Renderer):
 
     @classmethod
     def to_html(cls, slot):
-        svg = cls(slot.value)
-        encoded = base64.b64encode(svg.source.encode("utf-8")).decode("ascii")
-        return cls._htmlout(
+        return cls(slot.value).render_image()
+
+    def render_image(self):
+        encoded = base64.b64encode(self.source.encode("utf-8")).decode("ascii")
+        return self._htmlout(
             f'<img class="transcript-svg" src="data:image/svg+xml;base64,{encoded}"'
             ' alt="SVG diagram">',
             boxed=False,

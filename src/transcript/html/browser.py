@@ -1,8 +1,32 @@
 """Local Chromium sessions for browser-based exports."""
 
+import base64
+import hashlib
+import os
 import subprocess
 import sys
 from contextlib import contextmanager
+from pathlib import Path
+from urllib.parse import urlsplit
+from urllib.request import urlopen
+
+from ..tmd import write
+
+
+def javascript(url: str, integrity: str):
+    """Cache a pinned renderer script on first use and return its local path."""
+    cache = Path(os.environ.get("XDG_CACHE_HOME") or Path.home() / ".cache")
+    path = cache / "transcript" / urlsplit(url).path.removeprefix("/npm/")
+    if path.is_file():
+        return path
+    with urlopen(url, timeout=60) as response:
+        data = response.read()
+    digest = base64.b64encode(hashlib.sha384(data).digest()).decode()
+    if f"sha384-{digest}" != integrity:
+        raise RuntimeError(f"Integrity check failed for {url}")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    write(path, data.decode("utf-8"))
+    return path
 
 
 @contextmanager
