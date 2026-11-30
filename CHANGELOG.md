@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/Hocnonsense/transcript/compare/v0.2.0...v0.3.0) (2026-11-30)
+
+
+### Features
+
+* enable latex-style formula ([#6](https://github.com/Hocnonsense/transcript/issues/6)) ([22dcd5a](https://github.com/Hocnonsense/transcript/commit/22dcd5a03347f62eb558485ff05b3d7a12d964b7))
+
 ## [0.2.0](https://github.com/Hocnonsense/transcript/compare/v0.1.0...v0.2.0) (2026-11-30)
 
 
