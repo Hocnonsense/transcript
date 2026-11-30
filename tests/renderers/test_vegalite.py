@@ -4,7 +4,6 @@ import datetime
 import importlib.util
 import json
 import shutil
-from typing import NoReturn
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
@@ -24,8 +23,8 @@ SPEC = {
 }
 
 requires_vegalite = pytest.mark.skipif(
-    importlib.util.find_spec("vl_convert") is None,
-    reason="vl-convert-python is not installed",
+    importlib.util.find_spec("playwright") is None,
+    reason="Playwright is not installed",
 )
 
 
@@ -188,7 +187,7 @@ def test_demo_html_export_embeds_offline_svg_and_interactive_spec(
 def test_browser_only_html_skips_svg_conversion(monkeypatch):
     chart = vegalite(SPEC, offline=False)
 
-    def unexpected(*args) -> NoReturn:
+    def unexpected(*args):
         pytest.fail("browser-only HTML requested an SVG")
 
     monkeypatch.setattr(type(chart), "_svg", unexpected)

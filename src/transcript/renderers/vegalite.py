@@ -7,6 +7,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, TypeIs
 
+from ..html.browser import chromium, javascript
 from ..output import BrowserScript, Renderer
 from . import ConfigType, jsonify, load_spec, register
 from ._image_dump import ImageDumpMixin
@@ -144,19 +145,7 @@ class Vegalite(ImageDumpMixin, Renderer):
     def _dump(self, format: str | None = None):
         if format and format != "svg":
             raise NotImplementedError(f"Unsupported export format: {format!r}")
-        return self._svg(self.spec)
-
-    @classmethod
-    def _svg(cls, parsed: dict):
-        try:
-            import vl_convert
-        except ImportError as error:
-            raise RuntimeError(
-                'Vega-Lite SVG export requires: pip install "transcript.md[vegalite]"'
-            ) from error
-        # Keep Vega-Lite's default white background: a transparent preview
-        # would render dark text invisible on the report's dark color scheme.
-        return vl_convert.vegalite_to_svg(parsed, allowed_base_urls=[])
+        return _svg(self.spec)
 
     @classmethod
     def to_html(cls, slot):
@@ -165,7 +154,7 @@ class Vegalite(ImageDumpMixin, Renderer):
         body = json.dumps(chart.spec, sort_keys=True, separators=(",", ":"))
         body = body.replace("<", "\\u003c")
         if chart.offline:
-            preview = f'<div class="transcript-preview">{cls._svg(chart.spec)}</div>'
+            preview = f'<div class="transcript-preview">{_svg(chart.spec)}</div>'
             status = _STATUS
         else:
             preview = ""
@@ -182,3 +171,35 @@ class Vegalite(ImageDumpMixin, Renderer):
         )
 
     sources = ["'unsafe-eval'"]  # Vega compiles expressions in the browser.
+
+
+def _svg(spec: dict):
+    libraries = [javascript(script.url, script.integrity) for script in _SCRIPTS]
+    with chromium() as browser:
+        from playwright.sync_api import Error
+
+        page = browser.new_page(offline=True)
+        for library in libraries:
+            page.add_script_tag(path=library)
+        try:
+            return page.evaluate(
+                """async spec => {
+                        const loader = vega.loader();
+                        let blockedUrl;
+                        loader.load = async url => {
+                            blockedUrl = url;
+                            throw new Error('External data load blocked');
+                        };
+                        const {view} = await vegaEmbed(document.body, spec, {
+                            mode: 'vega-lite', renderer: 'svg', actions: false, loader,
+                        });
+                        // Vega may log a failed load and return an empty view.
+                        if (blockedUrl !== undefined) {
+                            throw Error('External data url not allowed: ' + blockedUrl);
+                        }
+                        return view.toSVG();
+                    }""",
+                spec,
+            )
+        except Error as error:
+            raise ValueError(f"Vega-Lite to SVG conversion failed: {error}") from error

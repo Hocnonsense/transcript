@@ -561,7 +561,7 @@ The `.html` suffix passed through `-o` selects HTML export.
 
 ## Development
 
-The Pixi development environment includes the HTML renderer, Datavzrd, Vega-Lite (via `vl-convert`), pandas, and polars, and targets Linux x86-64 and Python 3.14.
+The Pixi development environment includes the HTML renderer, Datavzrd, Vega-Lite (via headless Chromium), pandas, and polars, and targets Linux x86-64 and Python 3.14.
 From the repository root:
 
 ```bash
