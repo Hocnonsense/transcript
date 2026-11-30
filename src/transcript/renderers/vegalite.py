@@ -17,23 +17,28 @@ if TYPE_CHECKING:
 
     ConfigOrFig = ConfigType | alt.TopLevelMixin
 
-_SCRIPTS = (
-    BrowserScript(
-        "vega",
-        "https://cdn.jsdelivr.net/npm/vega@6.4.0/build/vega.min.js",
-        "sha384-VKdcJr3ZaBIJMbVcopTAI/JEuUkSY6qnwVu9iLuw0DnQ9gQ1JjsfZJhXFQAgNi43",
-    ),
-    BrowserScript(
-        "vega-lite",
-        "https://cdn.jsdelivr.net/npm/vega-lite@6.4.3/build/vega-lite.min.js",
-        "sha384-9/70gNCfOu6G7xXvkdreMfuqAEsoaGJVXV2BN/JLRXkSmcGvnMqtsRx8HZtUWAvI",
-    ),
-    BrowserScript(
-        "vega-embed",
-        "https://cdn.jsdelivr.net/npm/vega-embed@6.29.0/build/vega-embed.min.js",
-        "sha384-M+Ax7e/WFJpxSOF09HzI+Sj4wg9ottVd/uxmV2ItGGh02fLH28t2FAOJx3TJBap5",
-    ),
-)
+_SCRIPTS: dict[str, BrowserScript] = {
+    "vega": {
+        "url": "https://cdn.jsdelivr.net/npm/vega@6.4.0/build/vega.min.js",
+        "integrity": (
+            "sha384-VKdcJr3ZaBIJMbVcopTAI/JEuUkSY6qnwVu9iLuw0DnQ9gQ1JjsfZJhXFQAgNi43"
+        ),
+    },
+    "vega-lite": {
+        "url": "https://cdn.jsdelivr.net/npm/vega-lite@6.4.3/build/vega-lite.min.js",
+        "integrity": (
+            "sha384-9/70gNCfOu6G7xXvkdreMfuqAEsoaGJVXV2BN/JLRXkSmcGvnMqtsRx8HZtUWAvI"
+        ),
+        "window_alias": "vegaLite",
+    },
+    "vega-embed": {
+        "url": "https://cdn.jsdelivr.net/npm/vega-embed@6.29.0/build/vega-embed.min.js",
+        "integrity": (
+            "sha384-M+Ax7e/WFJpxSOF09HzI+Sj4wg9ottVd/uxmV2ItGGh02fLH28t2FAOJx3TJBap5"
+        ),
+        "window_alias": "vegaEmbed",
+    },
+}
 
 _DEFAULT_WIDTH = 800
 _DEFAULT_HEIGHT = 450
@@ -174,7 +179,9 @@ class Vegalite(ImageDumpMixin, Renderer):
 
 
 def _svg(spec: dict):
-    libraries = [javascript(script.url, script.integrity) for script in _SCRIPTS]
+    libraries = [
+        javascript(script["url"], script["integrity"]) for script in _SCRIPTS.values()
+    ]
     with chromium() as browser:
         from playwright.sync_api import Error
 
