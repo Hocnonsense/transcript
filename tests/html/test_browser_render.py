@@ -78,6 +78,7 @@ def test_markdown_source_view_and_review_overlay_are_wired():
     assert "tmd-diff-last-del" in STYLE
     assert "tmd-diff-next-ins" in STYLE
     assert f'data-tmd-span="{body_start},{body_end}"' in html
+    assert " data-tmd-raw>" in html
     assert source[slice(*markdown)] == body
 
 

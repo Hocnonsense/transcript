@@ -10,7 +10,6 @@ from typing import NamedTuple, TypeGuard
 REPORT_MARKER = "transcript.md"
 REPORT_MARKER_COMMENT = f"# {REPORT_MARKER}"
 
-_STRING_PREFIXES = "rRbBuUfF"
 _ESCAPE = re.compile(r"\\([\\\"'rt]|x[0-9a-fA-F]{2})")
 _ESCAPE_TEXT = {"\\": "\\", '"': '"', "'": "'", "r": "\r", "t": "\t"}
 
@@ -80,6 +79,7 @@ class ReportBlock(NamedTuple):
     body_end: int
     markdown: tuple[int, int] | None
     statements: list[Statement]
+    markdown_raw: bool
 
 
 def line_offsets(source: str):
@@ -160,7 +160,7 @@ def _string_interior(source: str, span: tuple[int, int]):
     """Return the span of a string literal's content, between its delimiters."""
     start, end = span
     index = start
-    while index < end and source[index] in _STRING_PREFIXES:
+    while index < end and source[index].isalpha():
         index += 1
     quote = source[index]
     run = 0
@@ -192,10 +192,13 @@ class Region(NamedTuple):
                 "put the body on its own line"
             )
         markdown = None
+        markdown_raw = False
         index = 0
         first = _string_expr(body[0])
         if first is not None:
-            markdown = _string_interior(source, span(first, position))
+            literal = span(first, position)
+            markdown = _string_interior(source, literal)
+            markdown_raw = "r" in source[literal[0] : markdown[0]].lower()
             index = 1
         statements: list[Statement] = []
         previous_end_line = 0
@@ -235,7 +238,9 @@ class Region(NamedTuple):
             index += 1
         body_start = _span_start(body[0], position)
         body_end = _span_end(body[-1], position)
-        return ReportBlock(node, body_start, body_end, markdown, statements)
+        return ReportBlock(
+            node, body_start, body_end, markdown, statements, markdown_raw
+        )
 
 
 def locate(source: str, filename: str):

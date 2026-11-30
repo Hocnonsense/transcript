@@ -46,9 +46,10 @@ def render(self: AstDocument, *, title: str = "transcript document"):
             origins.update(
                 markdown_image_origins(self.source[markdown_start:markdown_end])
             )
+            raw_attr = " data-tmd-raw" if block.markdown_raw else ""
             parts.append(
                 f'<div class="doc-md"'
-                f' data-tmd-span="{markdown_start},{markdown_end}"></div>'
+                f' data-tmd-span="{markdown_start},{markdown_end}"{raw_attr}></div>'
             )
         pending_codes: list[tuple[int, int, set[int]]] = []
         last_istatement = len(block.statements) - 1

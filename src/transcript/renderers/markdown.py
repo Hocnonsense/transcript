@@ -1,9 +1,11 @@
 """Renderer for output that should be interpreted as ordinary Markdown.
 
-The Markdown source is archived verbatim;
+Common indentation is removed before archiving;
 the exported page renders it in the browser from the embedded archive,
 so the server keeps no HTML here.
 """
+
+from textwrap import dedent
 
 from ..html.markup import markdown_image_origins
 from ..output import Renderer
@@ -28,7 +30,7 @@ class markdown(Renderer, metaclass=_Report):
     def __init__(self, content: str):
         if not isinstance(content, str):
             raise TypeError("Markdown content must be a string")
-        self.obj = content
+        self.obj = dedent(content)
 
     def serialize(self):
         """Return the Markdown source string."""

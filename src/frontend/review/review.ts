@@ -74,7 +74,7 @@ export class MarkdownReview {
   constructor(node: HTMLElement, raw: string, rawStart = 0, rawEnd = 0) {
     this.node = node;
     this.store = window.transcriptReviewStore!;
-    const { text, map } = markdownMap(raw);
+    const { text, map } = markdownMap(raw, node.hasAttribute('data-tmd-raw'));
     this.map = new LiteralMap(text);
     this.annotations = this.store.addRegion(this, rawStart, rawEnd, text, map);
     // The popup holds the revision record list (existing annotations) or the
