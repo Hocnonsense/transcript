@@ -1,3 +1,4 @@
+import { markdownMap } from './text/literal';
 /** ReviewStore mapping tests: pure node (esbuild-bundled), no DOM.
  *
  *  Each case builds a store from a hand-written record set and pins where a
@@ -129,6 +130,24 @@ is('cover:format', parsed.format(), `L2@${v1}`);
   is('history:layers', history.layers.join('|'), 'a\nb|a\nnew\nb');
   is('history:old-highlight', history.entries[0][0].highlight ?? '', 'b');
   is('history:live-highlight', history.entries[1][0].highlight ?? '', 'b');
+}
+
+
+{
+  const tex = String.raw`p_\theta \to R \\ q`;
+  const raw = '    ' + tex;
+  const literal = markdownMap(raw, true);
+  is('raw TeX commands and row break', literal.text, tex);
+  is('raw TeX source offsets', literal.map.map(i => raw[i]).join(''), tex);
+  is('ordinary slot escapes', markdownMap(String.raw`\\theta\t`).text, '\\theta\t');
+}
+
+
+{
+  const body = '\n        code\n        ';
+  const { text, map } = markdownMap(body);
+  is('strip only archive indentation', text, '    code');
+  is('indented code offsets', map.map(i => body[i]).join(''), text);
 }
 
 if (failures) {

@@ -7,7 +7,7 @@ function hasContent(text: string) {
   return false;
 }
 
-function dedentWithMap(text: string, offsets: number[]) {
+function dedentWithMap(text: string, offsets?: number[]) {
   if (!text) return { text: '', map: [] };
   const lines = text.split('\n');
   const starts = [];
@@ -27,14 +27,14 @@ function dedentWithMap(text: string, offsets: number[]) {
   for (let index = first; index < last; index += 1) {
     if (index > first) {
       out.push('\n');
-      map.push(offsets[starts[index] - 1]);
+      map.push(offsets?.[starts[index] - 1] ?? starts[index] - 1);
     }
     const line = lines[index];
     if (!hasContent(line)) continue;
     const from = line.startsWith('    ') ? 4 : 0;
     for (let column = from; column < line.length; column += 1) {
       out.push(line[column]);
-      map.push(offsets[starts[index] + column]);
+      map.push(offsets?.[starts[index] + column] ?? starts[index] + column);
     }
   }
   return { text: out.join(''), map };
@@ -89,7 +89,8 @@ function decodeEscapesWithMap(raw: string) {
 /** Decode and dedent a markdown region while recording, for every decoded
  *  character, the raw offset it came from. The map is monotonic, so a raw
  *  offset can be searched back to a decoded index. */
-export function markdownMap(raw: string) {
+export function markdownMap(raw: string, rawLiteral = false) {
+  if (rawLiteral) return dedentWithMap(raw);
   const { text, offsets } = decodeEscapesWithMap(raw);
   return dedentWithMap(text, offsets);
 }

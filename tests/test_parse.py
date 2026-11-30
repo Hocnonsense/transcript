@@ -1,6 +1,9 @@
 """Report block parsing, slot reconstruction, and marker placement."""
 
+from transcript import md
 from transcript.document import parse
+
+from .conftest import run_source
 
 
 def test_if_and_with_are_equivalent():
@@ -44,3 +47,21 @@ def test_render_removes_empty_slot():
     document = parse(source, "empty.py")
     generated = document.render_tmd(document.blocks, [[""]])
     assert "old" not in generated
+
+
+def test_md_dedents_before_archiving(tmp_path):
+    content = "\n        # Title\n\n            relative indent\n        "
+    assert md(content).serialize() == "\n# Title\n\n    relative indent\n"
+    source = (
+        "from transcript import md\n"
+        'if "transcript.md":\n'
+        '    md(r"""\n        # Title\n\n            relative indent\n        """)\n'
+    )
+    _, archive = run_source(tmp_path, source)
+    assert "\n    # Title\n\n        relative indent\n" in archive
+
+
+def test_raw_flag_comes_from_literal_prefix():
+    for prefix, expected in [("", False), ("u", False), ("r", True), ("R", True)]:
+        source = f'if "transcript.md":\n    {prefix}"""report with r in its text"""\n'
+        assert parse(source, "doc.py").blocks[0].markdown_raw is expected

@@ -168,6 +168,8 @@ If rendering fails, HTML export reports an error and preserves any existing HTML
 Use `image()` or `bitmap()` for embedded bitmap data; HTTP(S) image links in Markdown remain external images.
 Text, images, and explicitly selected rich outputs appear in their recorded order within the same output section.
 
+The `md(text)` / `markdown(text)` renderer removes common leading indentation before recording the Markdown. Relative indentation inside lists and code examples is preserved in the archive.
+
 Markdown blocks and `markdown()` outputs can be reviewed in place: select text, then click the floating `✎` button to propose an edit or leave a comment.
 Edits and comments can be transferred across document revisions; when an annotated range is superseded, its old source is retained to show the diff.
 
