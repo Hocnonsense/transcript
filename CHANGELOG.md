@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.0](https://github.com/Hocnonsense/transcript/compare/v0.1.0...v0.2.0) (2026-11-30)
+
+
+### Features
+
+* enhance visualization features ([#4](https://github.com/Hocnonsense/transcript/issues/4)) ([6098197](https://github.com/Hocnonsense/transcript/commit/609819793fd528f8ee1df6ccad36210c9b992962))
+
 ## 0.1.0 (2026-11-12)
 
 
