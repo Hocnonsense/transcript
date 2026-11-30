@@ -20,6 +20,14 @@ _FENCE = re.compile(
 )
 
 
+class BrowserScript(NamedTuple):
+    """A pinned script needed to display a particular rendered output."""
+
+    name: str
+    url: str
+    integrity: str
+
+
 def fence(renderer: Renderer, data: str):
     """Wrap serialized renderer *data* in a ``transcript-output`` fence."""
     header = renderer.name
@@ -76,9 +84,10 @@ class Renderer(Protocol):
         *,
         boxed=True,
         origins=(),
+        scripts: tuple[BrowserScript, ...] = (),
     ):
         """Quickly return a ``Rendered`` for the given HTML and report files."""
-        return Rendered(text, files or {}, children, boxed, origins)
+        return Rendered(text, files or {}, children, boxed, origins, scripts)
 
     @classmethod
     def to_html(cls, slot: Slot) -> Rendered:
@@ -156,6 +165,8 @@ class Rendered(NamedTuple):
     """Initial state of the statement code and its surrounding output box."""
     origins: tuple[str, ...] = ()
     """Online image origins this output can render, for the page's CSP."""
+    scripts: tuple[BrowserScript, ...] = ()
+    """Scripts to load in the reader's browser for this output."""
 
 
 class RecordedOutput(NamedTuple):

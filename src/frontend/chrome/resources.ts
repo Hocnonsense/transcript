@@ -5,6 +5,7 @@ interface BrowserResource {
   integrity: string;
   global?: keyof Window;
   optional?: boolean;
+  renderer?: string;
 }
 
 export interface RendererConfig {
@@ -91,8 +92,5 @@ export async function loadResources(resources: BrowserResource[], cacheName: str
   for (const resource of resources) {
     if (resource.global && window[resource.global]) continue;
     await install(resource, await download(resource, cacheName));
-  }
-  if (typeof window.markdownit !== 'function' || !window.hljs) {
-    throw new Error('renderer libraries did not expose their browser globals');
   }
 }

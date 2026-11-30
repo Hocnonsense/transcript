@@ -311,6 +311,20 @@ Pass `offline=False` to skip SVG generation and draw the chart entirely in the b
 
 Alternatively, `vegalite(config, data=None)` accepts a custom Vega-Lite configuration and optional pandas or polars data. See the [custom configuration and data example](https://github.com/Hocnonsense/transcript/blob/main/examples/vegalite_demo.py).
 
+### Graphviz diagrams
+
+Pass DOT text or a `Path` to `graphviz()`.
+The reader’s browser uses `Viz.js` to draw the graph.
+
+```python
+from pathlib import Path
+from transcript import graphviz
+
+dag = graphviz(Path("sample.dot"))  # or graphviz("digraph { reads -> assembly }")
+if "transcript.md":
+    dag
+```
+
 ### Mermaid diagrams
 
 Use a `mermaid` Markdown fence or wrap diagram source with `transcript.mermaid(code)`.
@@ -319,7 +333,7 @@ Install `transcript.md[html]` to use `mermaid(code).dump("diagram.svg")`, it wil
 
 ### Static SVG snapshots
 
-For Mermaid and Vega-Lite, `chart.dump()` renders once and returns a static SVG that can appear directly in a report.
+For Vega-Lite, Graphviz, and Mermaid, `chart.dump()` renders once and returns a static SVG that can appear directly in a report.
 `chart.dump("figure.svg")` infers the format from the filename, writes the file and returns `None`.
 Use `svg(xml_text)` to wrap an existing SVG document.
 

@@ -50,11 +50,17 @@ function showError(error: Error) {
     return new ReviewStore(source, reviewIsland.records, reviewIsland.hash)
   })(document.getElementById('transcript-reviews'));
 
+  window.transcriptLoadRendererScripts = name =>
+    loadResources(config.resources.filter(resource => resource.renderer === name), config.cache);
+
   async function render() {
     // Load the libraries first, then fill the placeholders. The outline runs
     // last so it sees every heading the Markdown pass produced.
     try {
       await loadResources(config.resources.filter(resource => !resource.optional), config.cache);
+      if (typeof window.markdownit !== 'function' || !window.hljs) {
+        throw new Error('renderer libraries did not expose their browser globals');
+      }
       configureDiff(window.Diff);
 
       const markdown = window.markdownit('commonmark', { html: false }).enable('table');

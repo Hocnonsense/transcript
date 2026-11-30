@@ -64,9 +64,22 @@ def _digest(script: str):
     return f"'sha256-{digest}'"
 
 
-def _renderer_config():
+def _renderer_config(reports: list[Report]):
+    resources = list(_BROWSER_RESOURCES)
+    scripts = dict.fromkeys(
+        (r.name, script) for r in reports for script in r.chunk.rendered.scripts
+    )
+    for renderer, script in scripts:
+        resources.append(
+            {
+                **script._asdict(),
+                "type": "script",
+                "optional": True,
+                "renderer": renderer,
+            }
+        )
     encoded = json.dumps(
-        {"cache": "transcript-renderers-v1", "resources": _BROWSER_RESOURCES},
+        {"cache": "transcript-renderers-v1", "resources": resources},
         separators=(",", ":"),
     )
     return (
@@ -129,7 +142,7 @@ def page_resources(reports: list[Report], origins: list[str], island: str = ""):
     styles = [STYLE]
     runtimes = []
     sources = [*map(_digest, ASSET_SCRIPTS)]
-    for renderer in {r.name: r.chunk.renderer for r in reports}.values():
+    for renderer in dict.fromkeys(report.chunk.renderer for report in reports):
         if renderer.STYLE:
             styles.append(renderer.STYLE)
         if renderer.runtime:
@@ -139,9 +152,7 @@ def page_resources(reports: list[Report], origins: list[str], island: str = ""):
     for runtime in dict.fromkeys(runtimes):
         sources.append(_digest(runtime))
         runtime_tags.append(f"<script>{runtime}</script>")
-    if runtime_tags:
-        # No runtime means nothing reads the payload; static renderers
-        # already emit their final HTML into the report block.
+    if any(report.files for report in reports):
         sources.extend(["data:", "'unsafe-eval'"])
         image_src = "data: blob:"
         payload = (
@@ -168,7 +179,7 @@ def page_resources(reports: list[Report], origins: list[str], island: str = ""):
         part
         for part in (
             island,
-            _renderer_config(),
+            _renderer_config(reports),
             *(f"<script>{script}</script>" for script in ASSET_SCRIPTS),
             payload,
             *runtime_tags,

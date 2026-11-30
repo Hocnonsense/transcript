@@ -1,12 +1,19 @@
-"""Archive Graphviz DOT source and render it to a static SVG."""
+"""Render archived Graphviz DOT in the reader's browser."""
 
+from html import escape
 from pathlib import Path
 
 from ..html.browser import chromium, javascript
-from ..output import Renderer
+from ..output import BrowserScript, Renderer
 from . import register
 from ._image_dump import ImageDumpMixin
 from .svg import svg
+
+_VIZ = BrowserScript(
+    "viz-js",
+    "https://cdn.jsdelivr.net/npm/@viz-js/viz@3.31.0/dist/viz-global.js",
+    "sha384-iX6VK6ib27dxYB4T470zbHOsDDoLewuYvrIgv2B3XXe8kgfKsGMf8QIleFy6VPi4",
+)
 
 
 @register
@@ -15,6 +22,10 @@ class graphviz(ImageDumpMixin, Renderer):
 
     name = "graphviz"
     version = (1,)
+    runtime = (
+        Path(__file__).with_name("graphviz_runtime.js").read_text(encoding="utf-8")
+    )
+    sources = ["'wasm-unsafe-eval'"]
     STYLE = svg.STYLE
 
     def __init__(self, source: str | Path):
@@ -30,10 +41,7 @@ class graphviz(ImageDumpMixin, Renderer):
     def _dump(self, format: str | None = None):
         if format and format != "svg":
             raise ValueError(f"Unsupported Graphviz export format: {format!r}")
-        library = javascript(
-            "https://cdn.jsdelivr.net/npm/@viz-js/viz@3.31.0/dist/viz-global.js",
-            "sha384-iX6VK6ib27dxYB4T470zbHOsDDoLewuYvrIgv2B3XXe8kgfKsGMf8QIleFy6VPi4",
-        )
+        library = javascript(_VIZ.url, _VIZ.integrity)
         with chromium() as browser:
             page = browser.new_page(offline=True)
             # Viz resolves its embedded WASM relative to a non-opaque document URL.
@@ -50,4 +58,8 @@ class graphviz(ImageDumpMixin, Renderer):
 
     @classmethod
     def to_html(cls, slot):
-        return svg(cls(slot.value)._dump()).render_image()
+        return cls._htmlout(
+            f'<pre class="transcript-dot">{escape(slot.value)}</pre>',
+            scripts=(_VIZ,),
+            boxed=False,
+        )

@@ -4,9 +4,10 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
+from pathlib import Path
 from typing import TYPE_CHECKING, TypeIs
 
-from ..output import Renderer
+from ..output import BrowserScript, Renderer
 from . import ConfigType, jsonify, load_spec, register
 from ._image_dump import ImageDumpMixin
 
@@ -15,11 +16,23 @@ if TYPE_CHECKING:
 
     ConfigOrFig = ConfigType | alt.TopLevelMixin
 
-_CDN = [
-    "https://cdn.jsdelivr.net/npm/vega@6",
-    "https://cdn.jsdelivr.net/npm/vega-lite@6.4",
-    "https://cdn.jsdelivr.net/npm/vega-embed@6",
-]
+_SCRIPTS = (
+    BrowserScript(
+        "vega",
+        "https://cdn.jsdelivr.net/npm/vega@6.4.0/build/vega.min.js",
+        "sha384-VKdcJr3ZaBIJMbVcopTAI/JEuUkSY6qnwVu9iLuw0DnQ9gQ1JjsfZJhXFQAgNi43",
+    ),
+    BrowserScript(
+        "vega-lite",
+        "https://cdn.jsdelivr.net/npm/vega-lite@6.4.3/build/vega-lite.min.js",
+        "sha384-9/70gNCfOu6G7xXvkdreMfuqAEsoaGJVXV2BN/JLRXkSmcGvnMqtsRx8HZtUWAvI",
+    ),
+    BrowserScript(
+        "vega-embed",
+        "https://cdn.jsdelivr.net/npm/vega-embed@6.29.0/build/vega-embed.min.js",
+        "sha384-M+Ax7e/WFJpxSOF09HzI+Sj4wg9ottVd/uxmV2ItGGh02fLH28t2FAOJx3TJBap5",
+    ),
+)
 
 _DEFAULT_WIDTH = 800
 _DEFAULT_HEIGHT = 450
@@ -47,76 +60,6 @@ _STYLE = """
 _STATUS = (
     '<span class="transcript-status" data-state="offline" role="status">offline</span>'
 )
-
-# The report starts from the static preview and upgrades it to an interactive
-# chart once the Vega runtime is available. Offline (or with JavaScript
-# disabled) the preview stays, so the report keeps working without a network.
-_LOADER_SCRIPT = """
-(function () {
-  const charts = [];
-  document.querySelectorAll('script.transcript-vegalite-spec').forEach(node => {
-    charts.push({ node: node, container: node.parentElement });
-  });
-  if (!charts.length) return;
-  const sources = __SOURCES__;
-  const dark = window.matchMedia('(prefers-color-scheme: dark)');
-  const darkConfig = {
-    background: 'transparent',
-    axis: {
-      domainColor: '#888', gridColor: '#3a3a3a', tickColor: '#888',
-      labelColor: '#d5d5d5', titleColor: '#d5d5d5',
-    },
-    legend: {labelColor: '#d5d5d5', titleColor: '#d5d5d5'},
-    title: {color: '#d5d5d5'},
-    view: {stroke: '#888'},
-  };
-  function setState(container, state) {
-    const status = container.querySelector('.transcript-status');
-    if (status) {
-      status.dataset.state = state;
-      status.textContent = state;
-    }
-  }
-  function failed(chart) {
-    const preview = chart.container.querySelector('.transcript-preview');
-    setState(chart.container, preview ? 'offline' : 'unavailable');
-  }
-  charts.forEach(chart => setState(chart.container, 'rendering'));
-  function load(src) {
-    return new Promise((resolve, reject) => {
-      const script = document.createElement('script');
-      script.src = src;
-      script.onload = resolve;
-      script.onerror = reject;
-      document.head.appendChild(script);
-    });
-  }
-  function upgrade() {
-    charts.forEach(chart => {
-      const node = chart.node;
-      const preview = chart.container.querySelector('.transcript-preview');
-      const target = document.createElement('div');
-      const spec = JSON.parse(node.textContent);
-      const config = dark.matches ? darkConfig : {background: 'transparent'};
-      vegaEmbed(target, spec, {renderer: 'svg', config}).then(
-        () => {
-          if (preview) preview.replaceWith(target);
-          else node.before(target);
-          node.remove();
-          setState(chart.container, 'interactive');
-        },
-        () => {
-          failed(chart);
-        },
-      );
-    });
-  }
-  sources
-    .reduce((chain, src) => chain.then(() => load(src)), Promise.resolve())
-    .then(upgrade)
-    .catch(() => charts.forEach(failed));
-})();
-""".replace("__SOURCES__", json.dumps(_CDN))
 
 
 def _records(rows):
@@ -176,6 +119,9 @@ class Vegalite(ImageDumpMixin, Renderer):
 
     name = "vegalite"
     version = (2,)
+    runtime = (
+        Path(__file__).with_name("vegalite_runtime.js").read_text(encoding="utf-8")
+    )
     STYLE = _STYLE
 
     def __init__(self, spec: dict, *, offline: bool = True):
@@ -231,11 +177,8 @@ class Vegalite(ImageDumpMixin, Renderer):
         return cls._htmlout(
             f'<div class="transcript-chart">{preview}{status}'
             '<script type="application/json" class="transcript-vegalite-spec">'
-            f"{body}</script></div>"
+            f"{body}</script></div>",
+            scripts=_SCRIPTS,
         )
 
-    runtime = _LOADER_SCRIPT
-    """Return the loader that upgrades previews when the CDN is reachable."""
-
-    sources = ["https://cdn.jsdelivr.net"]
-    """Allow the Vega runtime scripts from the jsDelivr CDN."""
+    sources = ["'unsafe-eval'"]  # Vega compiles expressions in the browser.
