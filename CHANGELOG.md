@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.1](https://github.com/Hocnonsense/transcript/compare/v0.3.0...v0.3.1) (2026-11-30)
+
+
+### Bug Fixes
+
+* dedentWithMap ([#8](https://github.com/Hocnonsense/transcript/issues/8)) ([81e3e09](https://github.com/Hocnonsense/transcript/commit/81e3e093317986e85a02b3d19504c947207effdc))
+
 ## [0.3.0](https://github.com/Hocnonsense/transcript/compare/v0.2.0...v0.3.0) (2026-11-30)
 
 
