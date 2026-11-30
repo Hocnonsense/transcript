@@ -61,8 +61,7 @@ _BROWSER_RESOURCES = [
         "global": "katex",
         "url": "https://cdn.jsdelivr.net/npm/katex@0.16.25/dist/katex.min.js",
         "integrity": (
-            "sha384-J+9dG2KMoiR9hqcFao0IBLwxt6zpcyN68IgwzsCSkbreXUjmN"
-            "VRhPFTssqdSGjwQ"
+            "sha384-J+9dG2KMoiR9hqcFao0IBLwxt6zpcyN68IgwzsCSkbreXUjmNVRhPFTssqdSGjwQ"
         ),
     },
     {
@@ -71,8 +70,7 @@ _BROWSER_RESOURCES = [
         "global": "texmath",
         "url": "https://cdn.jsdelivr.net/npm/markdown-it-texmath@1.0.0/texmath.js",
         "integrity": (
-            "sha384-ERKA1vEP+gG9/lHJfiz8Hjv1ZlDRqWpaPFNKHqR484Etc2xBJ"
-            "JXI7G548ptjx8Fr"
+            "sha384-ERKA1vEP+gG9/lHJfiz8Hjv1ZlDRqWpaPFNKHqR484Etc2xBJJXI7G548ptjx8Fr"
         ),
     },
 ]
